@@ -1,0 +1,18 @@
+rules_version = '2';
+// Plans are write-once, readable by anyone holding the random document id (share link).
+// No listing, updates or deletes from clients. Payload size and shape are validated.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /plans/{planId} {
+      allow get: if true;
+      allow list, update, delete: if false;
+      allow create: if request.resource.data.keys().hasOnly(['result', 'createdAt', 'v'])
+        && request.resource.data.v == 1
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.result is map;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

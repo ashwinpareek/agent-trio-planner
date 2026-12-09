@@ -1,0 +1,98 @@
+/**
+ * Runs the trio: Mastermind -> Workhorse -> Devil's Advocate review loop.
+ * Devil's Advocate combines deterministic rule checks with an AI review and
+ * sends blockers back to Workhorse for up to MAX_ROUNDS fix rounds.
+ */
+import type { EventInput, Issue, Plan, ReviewRound, TrioEvent, TrioResult } from "../types";
+import { hasBlockers, runRuleChecks } from "../validators";
+import { repairPlan } from "../repair";
+import type { TrioAgents } from "./agents";
+
+export const MAX_ROUNDS = 3;
+
+type Emit = (event: TrioEvent) => void;
+
+async function review(
+  agents: TrioAgents,
+  input: EventInput,
+  plan: Plan,
+  today: Date,
+  emit: Emit,
+): Promise<Issue[]> {
+  const ruleIssues = runRuleChecks(input, plan, today);
+  emit({ type: "log", agent: "devil", message: `Code checks found ${ruleIssues.length} issue(s). Asking for a risk review…` });
+  let aiIssues: Issue[] = [];
+  try {
+    aiIssues = await agents.devilReview(input, plan, ruleIssues);
+  } catch {
+    emit({ type: "log", agent: "devil", message: "AI risk review unavailable; relying on code checks." });
+  }
+  return [...ruleIssues, ...aiIssues];
+}
+
+export async function runTrio(
+  input: EventInput,
+  agents: TrioAgents,
+  emit: Emit = () => {},
+  today: Date = new Date(),
+): Promise<TrioResult> {
+  const started = Date.now();
+
+  emit({ type: "status", agent: "mastermind", state: "thinking", message: "Breaking the job into steps…" });
+  const breakdown = await agents.mastermind(input);
+  emit({ type: "breakdown", breakdown });
+  emit({ type: "status", agent: "mastermind", state: "done", message: `Assigned ${breakdown.steps.length} steps to Workhorse` });
+
+  emit({ type: "status", agent: "workhorse", state: "thinking", message: "Drafting schedule, budget and checklist…" });
+  let plan = await agents.workhorse(input, breakdown);
+  emit({ type: "status", agent: "workhorse", state: "done", message: "First draft ready for review" });
+
+  const rounds: ReviewRound[] = [];
+  let issues: Issue[] = [];
+
+  for (let round = 1; round <= MAX_ROUNDS; round++) {
+    emit({ type: "status", agent: "devil", state: "thinking", message: `Reviewing draft ${round}…` });
+    issues = await review(agents, input, plan, today, emit);
+    const approved = !hasBlockers(issues);
+    const record: ReviewRound = { round, issues, approved };
+    rounds.push(record);
+    emit({ type: "review", round: record });
+
+    if (approved) {
+      emit({ type: "status", agent: "devil", state: "done", message: issues.length ? `Approved with ${issues.length} note(s)` : "Approved: no issues found" });
+      break;
+    }
+
+    const blockers = issues.filter((i) => i.severity === "blocker");
+    emit({ type: "status", agent: "devil", state: "done", message: `Sent back ${blockers.length} blocker(s) to Workhorse` });
+
+    if (round === MAX_ROUNDS) {
+      // Safety net: never hand the user a plan with broken arithmetic or clashes.
+      plan = repairPlan(plan, input, today);
+      issues = runRuleChecks(input, plan, today);
+      emit({ type: "log", agent: "devil", message: "Max rounds reached; applied deterministic repairs." });
+      break;
+    }
+
+    emit({ type: "status", agent: "workhorse", state: "thinking", message: `Fixing ${issues.length} issue(s)…` });
+    try {
+      plan = await agents.workhorse(input, breakdown, { previous: plan, issues });
+    } catch {
+      plan = repairPlan(plan, input, today);
+      emit({ type: "log", agent: "workhorse", message: "Fix request failed; applied deterministic repairs." });
+    }
+    emit({ type: "status", agent: "workhorse", state: "done", message: `Revision ${round} submitted` });
+  }
+
+  const result: TrioResult = {
+    input,
+    breakdown,
+    plan,
+    rounds,
+    remaining: issues,
+    mode: agents.mode,
+    durationMs: Date.now() - started,
+  };
+  emit({ type: "result", result });
+  return result;
+}
