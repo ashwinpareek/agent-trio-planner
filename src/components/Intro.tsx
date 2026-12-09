@@ -58,13 +58,13 @@ export function Intro() {
     } catch {
       // storage unavailable: just play it
     }
-    // ?intro=circle or ?intro=squares replays a specific variant (for comparing them).
+    // Default: calendar build + clock reveal. ?intro=squares or ?intro=circle replays a variant.
     const requested = new URLSearchParams(window.location.search).get("intro");
     if (seen && !requested) return;
     document.documentElement.classList.add("splash-hold");
     const start = setTimeout(() => {
       setBoxes(SQUARES.map((_, i) => gridBox(i)));
-      setPhase(requested === "circle" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "circle" : "splash");
+      setPhase(requested !== "squares" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "circle" : "splash");
     }, 0);
     return () => clearTimeout(start);
   }, []);

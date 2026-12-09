@@ -375,3 +375,4 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { background: 
 .splash-stagger [data-splash="3"] { animation-delay: 0.55s; } .splash-stagger [data-splash="4"] { animation-delay: 0.65s; }
 .splash-stagger [data-splash="5"] { animation-delay: 0.5s; } .splash-stagger [data-splash="6"] { animation-delay: 0.75s; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.splash-center { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; }
