@@ -7,9 +7,9 @@ const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["nor
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Tikdi · AI event planner with three checking agents",
+  title: "Occasio · AI event planner with three checking agents",
   description:
-    "Tikdi: three AI agents (Mastermind, Workhorse and Devil's Advocate) plan your event: a checked schedule, budget split and checklist.",
+    "Occasio: three AI agents (Mastermind, Workhorse and Devil's Advocate) plan your event: a checked schedule, budget split and checklist.",
 };
 
 export const viewport: Viewport = { themeColor: "#0a0f0d", width: "device-width", initialScale: 1 };

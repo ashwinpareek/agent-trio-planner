@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { APP_NAME, TICKET_PATH } from "./Logo";
+import { APP_NAME, ARCS, CHECK } from "./Logo";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
-const SEEN_KEY = "tikdi-intro-seen";
+const SEEN_KEY = "occasio-intro-seen";
 
 /**
  * Opening sequence (after Tokri's loader): blueprint guides draw in, the ticket is
@@ -26,7 +26,7 @@ export function Intro() {
     }
     if (reduce || seen) return;
     const start = setTimeout(() => setShow(true), 0);
-    const timer = setTimeout(() => setShow(false), 3300);
+    const timer = setTimeout(() => setShow(false), 3500);
     const skip = () => setShow(false);
     window.addEventListener("keydown", skip, { once: true });
     return () => {
@@ -49,32 +49,29 @@ export function Intro() {
           <motion.div className="intro-stage" exit={{ scale: 6, opacity: 0 }} transition={{ duration: 0.6, ease: [0.65, 0, 0.35, 1] }}>
             <svg viewBox="-8 -8 80 80" className="intro-svg" width="260" height="260">
               {/* blueprint guides */}
-              {[8, 24, 40, 56].map((v, i) => (
+              {[10, 32, 54].map((v, i) => (
                 <motion.line key={`h${v}`} x1="-8" x2="72" y1={v} y2={v} className="guide" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.05 * i, duration: 0.6, ease: EASE }} />
               ))}
-              {[8, 24, 40, 56].map((v, i) => (
+              {[10, 32, 54].map((v, i) => (
                 <motion.line key={`v${v}`} y1="-8" y2="72" x1={v} x2={v} className="guide" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.1 + 0.05 * i, duration: 0.6, ease: EASE }} />
               ))}
-              <motion.circle cx="32" cy="32" r="24" className="guide" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.3, duration: 0.8 }} />
-              {/* ticket outline construction */}
-              <motion.path d={TICKET_PATH} className="outline" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.55, duration: 0.9, ease: EASE }} />
-              {/* bezier handles */}
-              {[
-                [8, 24], [14, 32], [8, 40], [56, 24], [50, 32], [56, 40], [8, 8], [56, 8], [56, 56], [8, 56],
-              ].map(([x, y], i) => (
-                <motion.rect key={i} x={x! - 1.2} y={y! - 1.2} width="2.4" height="2.4" className="handle" initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1, 1], opacity: [0, 1, 0] }} transition={{ delay: 0.7 + i * 0.04, duration: 1.2, times: [0, 0.3, 1] }} />
+              <motion.circle cx="32" cy="32" r="12" className="guide" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.3, duration: 0.8 }} />
+              {/* construction: outer ring outline with handles */}
+              <motion.circle cx="32" cy="32" r="22" className="outline" initial={{ pathLength: 0 }} animate={{ pathLength: [0, 1, 1], opacity: [1, 1, 0] }} transition={{ delay: 0.5, duration: 1.3, times: [0, 0.6, 1] }} />
+              {[[32, 10], [54, 32], [32, 54], [10, 32]].map(([x, y], i) => (
+                <motion.rect key={i} x={x! - 1.4} y={y! - 1.4} width="2.8" height="2.8" className="handle" initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1, 1], opacity: [0, 1, 0] }} transition={{ delay: 0.7 + i * 0.08, duration: 1.1, times: [0, 0.3, 1] }} />
               ))}
-              {/* fill */}
-              <motion.path d={TICKET_PATH} fill="#c6f36b" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.45, duration: 0.35 }} />
-              {/* agents punch in */}
-              <motion.circle cx="24" cy="24" r="5" fill="#9b8cff" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.7, type: "spring", stiffness: 380, damping: 12 }} style={{ transformOrigin: "24px 24px" }} />
-              <motion.rect x="35" y="19" width="10" height="10" rx="1.8" fill="#ffbe55" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.85, type: "spring", stiffness: 380, damping: 12 }} style={{ transformOrigin: "40px 24px" }} />
-              <motion.path d="M32 34 L38 45 H26 Z" fill="#ff6b6b" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 2, type: "spring", stiffness: 380, damping: 12 }} style={{ transformOrigin: "32px 40px" }} />
+              {/* the three agents: arcs sweep in one after another */}
+              {ARCS.map((a, i) => (
+                <motion.path key={a.color} d={a.d} fill="none" stroke={a.color} strokeWidth="8" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 1.3 + i * 0.22, duration: 0.45, ease: EASE }} />
+              ))}
+              {/* the check: one checked plan */}
+              <motion.path d={CHECK} fill="none" stroke="#c6f36b" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 2.05, duration: 0.4, ease: EASE }} />
             </svg>
-            <motion.div className="intro-word" initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 2.15, duration: 0.6, ease: EASE }}>
+            <motion.div className="intro-word" initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 2.3, duration: 0.6, ease: EASE }}>
               {APP_NAME}
             </motion.div>
-            <motion.div className="intro-tag" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.4 }}>
+            <motion.div className="intro-tag" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.55 }}>
               three agents · one checked plan
             </motion.div>
           </motion.div>

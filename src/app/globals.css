@@ -286,7 +286,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { background: 
 .agent-devil .agent-icon, .feed-icon.agent-devil, .agent-card.agent-devil[data-state="thinking"] { color: var(--devil); }
 .agent-card[data-state="thinking"] h3, .agent-card[data-state="thinking"] .agent-msg { color: var(--ink); }
 
-/* ---------- Tikdi: intro, landing hero, plan page ---------- */
+/* ---------- Occasio: intro, landing hero, plan page ---------- */
 .intro { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: grid; place-items: center; cursor: pointer; }
 .intro-stage { display: grid; justify-items: center; gap: 10px; }
 .intro-svg { width: min(56vw, 260px); height: min(56vw, 260px); overflow: visible; }
@@ -326,3 +326,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { background: 
 .plan-head { margin-bottom: 18px; }
 .plan-head h1 { margin: 0; font-size: clamp(1.8rem, 3.4vw, 2.6rem); letter-spacing: -0.04em; font-weight: 600; }
 .plan-head .lede { margin: 6px 0 0; color: var(--muted); }
+.collect { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 760px) { .collect { grid-template-columns: 1fr; } }
+.collect-card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; align-content: start; }
+.collect-card h3 { margin: 0; font-size: 1rem; }
+.collect-card p { margin: 0; }
+.field-hint { font-size: 0.78rem; color: var(--muted); }
+.split-result { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; border-top: 1px dashed var(--line); padding-top: 10px; }
+.split-result strong { font-size: 1.6rem; letter-spacing: -0.03em; color: var(--accent); }
+.qr { margin: 0; display: grid; justify-items: start; gap: 6px; }
+.qr img { border-radius: 12px; background: #fff; padding: 6px; }
+.qr a { word-break: break-all; }

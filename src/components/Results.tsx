@@ -7,8 +7,9 @@ import { formatDate, inr, leadBucket, percent } from "@/lib/format";
 import { firebaseEnabled, savePlan } from "@/lib/firebase";
 import { planToIcs } from "@/lib/ics";
 import { BUDGET_COLORS, BudgetPanel } from "./BudgetPanel";
+import { CollectPanel } from "./CollectPanel";
 
-const TABS = ["Schedule", "Budget", "Checklist", "Review trail"] as const;
+const TABS = ["Schedule", "Budget", "Checklist", "Review trail", "Collect"] as const;
 type Tab = (typeof TABS)[number];
 const slug = (t: Tab) => t.toLowerCase().replace(/\s+/g, "-");
 const COLORS = BUDGET_COLORS;
@@ -282,6 +283,10 @@ export function Results({ result, shareable = true }: Props) {
             </div>
           ))}
         </div>
+      </div>
+
+      <div role="tabpanel" id="panel-collect" aria-labelledby="tab-collect" hidden={tab !== "Collect"}>
+        <CollectPanel result={result} />
       </div>
 
       <div className="actions">

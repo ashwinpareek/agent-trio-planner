@@ -5,7 +5,7 @@ export function Header({ live = true }: { live?: boolean }) {
   return (
     <header className="topbar">
       <div className="container topbar-inner">
-        <Link href="/" className="brand" aria-label="Tikdi home">
+        <Link href="/" className="brand" aria-label="Occasio home">
           <Logo />
         </Link>
         <div className="topbar-right">
