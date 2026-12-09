@@ -365,3 +365,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { background: 
 .splash-word { position: fixed; left: 0; right: 0; top: calc(50% + 50px); text-align: center; font-size: clamp(2.4rem, 6vw, 3.6rem); font-weight: 600; letter-spacing: -0.05em; color: var(--ink); }
 .splash-hold #main, .splash-hold .topbar, .splash-hold .site-footer { opacity: 0; }
 #main, .topbar, .site-footer { transition: opacity 0.5s ease; }
+.circle-logo { position: fixed; left: 50%; top: 50%; width: 180px; height: 180px; margin: -90px 0 0 -90px; display: grid; place-items: center; }
+.circle-ring { position: absolute; inset: 0; }
+.orbit { position: absolute; inset: 0; }
+.orbit i { position: absolute; left: 50%; top: 5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #ff6b6b; box-shadow: 0 0 16px #ff6b6b; }
+.circle-mark { position: relative; }
+.splash-stagger [data-splash] { animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.splash-stagger [data-splash="1"] { animation-delay: 0.35s; } .splash-stagger [data-splash="2"] { animation-delay: 0.45s; }
+.splash-stagger [data-splash="3"] { animation-delay: 0.55s; } .splash-stagger [data-splash="4"] { animation-delay: 0.65s; }
+.splash-stagger [data-splash="5"] { animation-delay: 0.5s; } .splash-stagger [data-splash="6"] { animation-delay: 0.75s; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }

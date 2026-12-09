@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { APP_NAME } from "./Logo";
+import { CircleSplash } from "./CircleSplash";
 
 const SEEN_KEY = "occasio-intro-seen";
 /** Six day squares, coloured like the logo: lime days plus the three agents. */
@@ -16,7 +17,7 @@ interface Box {
   height: number;
 }
 
-type Phase = "off" | "splash" | "morph" | "fade";
+type Phase = "off" | "splash" | "morph" | "fade" | "circle";
 
 /** Grid position of square i (3 × 2 calendar grid centred in the viewport). */
 function gridBox(i: number): Box {
@@ -57,11 +58,13 @@ export function Intro() {
     } catch {
       // storage unavailable: just play it
     }
-    if (seen) return;
+    // ?intro=circle or ?intro=squares replays a specific variant (for comparing them).
+    const requested = new URLSearchParams(window.location.search).get("intro");
+    if (seen && !requested) return;
     document.documentElement.classList.add("splash-hold");
     const start = setTimeout(() => {
       setBoxes(SQUARES.map((_, i) => gridBox(i)));
-      setPhase("splash");
+      setPhase(requested === "circle" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "circle" : "splash");
     }, 0);
     return () => clearTimeout(start);
   }, []);
@@ -87,6 +90,7 @@ export function Intro() {
       timers.push(setTimeout(() => setPhase("off"), 1500));
     }
     if (phase === "fade") timers.push(setTimeout(() => setPhase("off"), 0));
+    if (phase === "circle") return;
     const skip = () => setPhase("off");
     window.addEventListener("keydown", skip, { once: true });
     return () => {
@@ -96,6 +100,8 @@ export function Intro() {
   }, [phase, reduce, boxes.length]);
 
   const morphing = phase === "morph";
+
+  if (phase === "circle") return <CircleSplash onDone={() => setPhase("off")} />;
 
   return (
     <AnimatePresence>
