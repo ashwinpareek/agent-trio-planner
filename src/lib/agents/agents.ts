@@ -37,7 +37,12 @@ export interface TrioAgents {
   mode: "gemini" | "offline";
   mastermind(input: EventInput): Promise<Breakdown>;
   /** Completes each assigned step; on a fix round only the sections with issues are redone. */
-  workhorse(input: EventInput, breakdown: Breakdown, feedback?: Feedback, log?: (message: string) => void): Promise<Plan>;
+  workhorse(
+    input: EventInput,
+    breakdown: Breakdown,
+    feedback?: Feedback,
+    log?: (message: string) => void,
+  ): Promise<Plan>;
   /** AI review on top of rule checks; returns extra issues only. */
   devilReview(input: EventInput, plan: Plan, ruleIssues: Issue[], earlier?: Issue[]): Promise<Issue[]>;
 }
@@ -48,7 +53,12 @@ export function createGeminiAgents(llm: LlmClient, today: Date = new Date()): Tr
   return {
     mode: "gemini",
     mastermind: (input) =>
-      llm.generate({ system: MASTERMIND_SYSTEM, prompt: mastermindPrompt(input, today), schema: BreakdownSchema, temperature: 0.3 }),
+      llm.generate({
+        system: MASTERMIND_SYSTEM,
+        prompt: mastermindPrompt(input, today),
+        schema: BreakdownSchema,
+        temperature: 0.3,
+      }),
     workhorse: async (input, breakdown, feedback, log = () => {}) => {
       const todo = feedback ? sectionsFor(feedback.issues) : [...DELIVERABLES];
       const sections = await Promise.all(
@@ -60,7 +70,10 @@ export function createGeminiAgents(llm: LlmClient, today: Date = new Date()): Tr
               input,
               breakdown,
               deliverable,
-              feedback && { previous: feedback.previous, issues: feedback.issues.filter((i) => sectionsFor([i])[0] === deliverable) },
+              feedback && {
+                previous: feedback.previous,
+                issues: feedback.issues.filter((i) => sectionsFor([i])[0] === deliverable),
+              },
               today,
             ),
             schema: SectionSchemas[deliverable] as z.ZodType<Partial<Plan>>,
@@ -138,22 +151,34 @@ function offlineDraft(input: EventInput, today: Date): Plan {
     ["Closing & cleanup", "Logistics lead", 0.1],
   ];
   let cursor = start;
-  const schedule = segments.map(([title, owner, share]) => {
-    const s = cursor;
-    // Round slot boundaries to 15 minutes so the run-of-show reads naturally.
-    cursor = Math.min(end, Math.max(s + 15, Math.round((cursor + span * share) / 15) * 15));
-    return { start: fromMinutes(s), end: fromMinutes(cursor), title, owner, notes: "" };
-  }).filter((slot) => slot.start < slot.end);
+  const schedule = segments
+    .map(([title, owner, share]) => {
+      const s = cursor;
+      // Round slot boundaries to 15 minutes so the run-of-show reads naturally.
+      cursor = Math.min(end, Math.max(s + 15, Math.round((cursor + span * share) / 15) * 15));
+      return { start: fromMinutes(s), end: fromMinutes(cursor), title, owner, notes: "" };
+    })
+    .filter((slot) => slot.start < slot.end);
   const last = schedule.at(-1);
   if (last) last.end = fromMinutes(end);
 
   const checklist: Plan["checklist"] = [
     { task: "Confirm venue booking and permissions", owner: "Logistics lead", daysBefore: d(21), priority: "high" },
-    { task: `Finalise guest list for ${input.guests} people and send invites`, owner: "Host", daysBefore: d(14), priority: "high" },
+    {
+      task: `Finalise guest list for ${input.guests} people and send invites`,
+      owner: "Host",
+      daysBefore: d(14),
+      priority: "high",
+    },
     { task: "Book caterer and confirm per-head menu", owner: "Food lead", daysBefore: d(10), priority: "high" },
     { task: "Arrange decor, sound and power backup", owner: "Logistics lead", daysBefore: d(5), priority: "medium" },
     { task: "Share run-of-show with volunteers", owner: "Programme lead", daysBefore: d(2), priority: "medium" },
-    { task: "Set up first-aid kit and emergency contacts", owner: "Logistics lead", daysBefore: d(1), priority: "high" },
+    {
+      task: "Set up first-aid kit and emergency contacts",
+      owner: "Logistics lead",
+      daysBefore: d(1),
+      priority: "high",
+    },
     { task: "Settle vendor payments and collect receipts", owner: "Host", daysBefore: 0, priority: "low" },
   ];
 
@@ -165,17 +190,37 @@ function offlineDraft(input: EventInput, today: Date): Plan {
   };
 }
 
-
 export function createOfflineAgents(today: Date = new Date()): TrioAgents {
   return {
     mode: "offline",
     mastermind: async (input) => ({
       summary: `Plan a ${input.eventType.toLowerCase()} for ${input.guests} guests on ${input.date} within ₹${input.budget.toLocaleString("en-IN")}.`,
-      assumptions: [input.venue ? `Venue: ${input.venue}` : "Venue not yet booked", "Prices are typical Indian market rates"],
+      assumptions: [
+        input.venue ? `Venue: ${input.venue}` : "Venue not yet booked",
+        "Prices are typical Indian market rates",
+      ],
       steps: [
-        { id: "S1", title: "Draft the run-of-show", deliverable: "schedule", assignee: "workhorse", instructions: `Fit all slots between ${input.startTime} and ${input.endTime} without overlap.` },
-        { id: "S2", title: "Split the budget", deliverable: "budget", assignee: "workhorse", instructions: `Stay within ₹${input.budget} and keep 5–10% contingency.` },
-        { id: "S3", title: "Build the preparation checklist", deliverable: "checklist", assignee: "workhorse", instructions: `Order tasks backwards from ${input.date} with owners and priorities.` },
+        {
+          id: "S1",
+          title: "Draft the run-of-show",
+          deliverable: "schedule",
+          assignee: "workhorse",
+          instructions: `Fit all slots between ${input.startTime} and ${input.endTime} without overlap.`,
+        },
+        {
+          id: "S2",
+          title: "Split the budget",
+          deliverable: "budget",
+          assignee: "workhorse",
+          instructions: `Stay within ₹${input.budget} and keep 5–10% contingency.`,
+        },
+        {
+          id: "S3",
+          title: "Build the preparation checklist",
+          deliverable: "checklist",
+          assignee: "workhorse",
+          instructions: `Order tasks backwards from ${input.date} with owners and priorities.`,
+        },
       ],
     }),
     workhorse: async (input, _breakdown, feedback) =>

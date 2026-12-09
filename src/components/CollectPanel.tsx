@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useId, useState } from "react";
+import Image from "next/image";
 import QRCode from "qrcode";
 import type { TrioResult } from "@/lib/types";
 import { inr } from "@/lib/format";
@@ -58,11 +59,24 @@ export function CollectPanel({ result }: { result: TrioResult }) {
         <div className="row">
           <div className="field">
             <label htmlFor={`${id}-people`}>People sharing</label>
-            <input id={`${id}-people`} type="number" min={1} max={500} value={people} onChange={(e) => setPeople(Math.max(1, Math.min(500, Math.round(Number(e.target.value) || 1))))} />
+            <input
+              id={`${id}-people`}
+              type="number"
+              min={1}
+              max={500}
+              value={people}
+              onChange={(e) => setPeople(Math.max(1, Math.min(500, Math.round(Number(e.target.value) || 1))))}
+            />
           </div>
           <div className="field">
             <label htmlFor={`${id}-payee`}>Your name</label>
-            <input id={`${id}-payee`} value={payee} maxLength={40} onChange={(e) => setPayee(e.target.value)} placeholder="e.g. Ashwin" />
+            <input
+              id={`${id}-payee`}
+              value={payee}
+              maxLength={40}
+              onChange={(e) => setPayee(e.target.value)}
+              placeholder="e.g. Ashwin"
+            />
           </div>
         </div>
         <div className="field">
@@ -78,7 +92,9 @@ export function CollectPanel({ result }: { result: TrioResult }) {
             aria-describedby={`${id}-vpa-hint`}
           />
           <span id={`${id}-vpa-hint`} className="field-hint">
-            {vpa && !vpaOk ? "That doesn't look like a UPI ID (name@bank)." : "Stays in your browser; nothing is stored."}
+            {vpa && !vpaOk
+              ? "That doesn't look like a UPI ID (name@bank)."
+              : "Stays in your browser; nothing is stored."}
           </span>
         </div>
         <div className="split-result">
@@ -90,8 +106,13 @@ export function CollectPanel({ result }: { result: TrioResult }) {
         </div>
         {vpaOk && payQr && (
           <figure className="qr">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={payQr} width={220} height={220} alt={`UPI QR code to pay ${inr(share)} to ${vpa}`} />
+            <Image
+              src={payQr}
+              width={220}
+              height={220}
+              unoptimized
+              alt={`UPI QR code to pay ${inr(share)} to ${vpa}`}
+            />
             <figcaption className="notice">Scan with GPay, PhonePe, Paytm or any UPI app</figcaption>
           </figure>
         )}
@@ -102,8 +123,7 @@ export function CollectPanel({ result }: { result: TrioResult }) {
         <p className="notice">Print it at the venue: anyone who scans it sees the schedule, budget and checklist.</p>
         {planQr ? (
           <figure className="qr">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={planQr} width={220} height={220} alt="QR code that opens this plan" />
+            <Image src={planQr} width={220} height={220} unoptimized alt="QR code that opens this plan" />
             <figcaption className="notice">
               <a href={planUrl}>{planUrl}</a>
             </figcaption>

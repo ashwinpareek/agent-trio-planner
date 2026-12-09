@@ -4,6 +4,7 @@
  */
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
+import { CONFIG } from "../config";
 
 export interface LlmRequest<T> {
   system: string;
@@ -17,11 +18,21 @@ export interface LlmClient {
 }
 
 export const DEFAULT_MODEL = "gemini-3.5-flash-lite";
-const TIMEOUT_MS = 45_000;
+const TIMEOUT_MS = CONFIG.llmTimeoutMs;
 
 const CONSTRAINT_KEYS = new Set([
-  "maxLength", "minLength", "pattern", "maxItems", "minItems", "maximum", "minimum",
-  "exclusiveMaximum", "exclusiveMinimum", "format", "$schema", "default",
+  "maxLength",
+  "minLength",
+  "pattern",
+  "maxItems",
+  "minItems",
+  "maximum",
+  "minimum",
+  "exclusiveMaximum",
+  "exclusiveMinimum",
+  "format",
+  "$schema",
+  "default",
 ]);
 
 /**
@@ -51,35 +62,47 @@ export function extractJson(text: string): unknown {
   return JSON.parse(text.slice(start, end + 1));
 }
 
+/**
+ * Runs `call` with a timeout, retrying once on any failure (network error,
+ * timeout or output that fails schema validation).
+ */
+export async function withRetry<T>(
+  call: (signal: AbortSignal) => Promise<T>,
+  attempts = 2,
+  timeoutMs: number = TIMEOUT_MS,
+): Promise<T> {
+  let lastError: unknown = new Error("LLM request failed");
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await call(controller.signal);
+    } catch (error) {
+      lastError = error;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw lastError;
+}
+
 export function createGeminiClient(apiKey: string, model: string = DEFAULT_MODEL): LlmClient {
   const ai = new GoogleGenAI({ apiKey });
-
   return {
-    async generate<T>({ system, prompt, schema, temperature = 0.4 }: LlmRequest<T>): Promise<T> {
-      let lastError: unknown;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-        try {
-          const response = await ai.models.generateContent({
-            model,
-            contents: prompt,
-            config: {
-              systemInstruction: system,
-              temperature,
-              responseMimeType: "application/json",
-              responseJsonSchema: modelJsonSchema(schema),
-              abortSignal: controller.signal,
-            },
-          });
-          return schema.parse(extractJson(response.text ?? ""));
-        } catch (error) {
-          lastError = error;
-        } finally {
-          clearTimeout(timer);
-        }
-      }
-      throw lastError instanceof Error ? lastError : new Error("Gemini request failed");
-    },
+    generate: <T>({ system, prompt, schema, temperature = 0.4 }: LlmRequest<T>): Promise<T> =>
+      withRetry(async (abortSignal) => {
+        const response = await ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: {
+            systemInstruction: system,
+            temperature,
+            responseMimeType: "application/json",
+            responseJsonSchema: modelJsonSchema(schema),
+            abortSignal,
+          },
+        });
+        return schema.parse(extractJson(response.text ?? ""));
+      }),
   };
 }

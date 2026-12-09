@@ -39,6 +39,7 @@ export class TtlCache<V> {
 }
 
 /** Stable cache key: object keys sorted so property order does not matter. */
-export function cacheKey(value: Record<string, unknown>): string {
-  return JSON.stringify(Object.keys(value).sort().map((k) => [k, value[k]]));
+export function cacheKey<T extends object>(value: T): string {
+  const entries = Object.entries(value).sort(([a], [b]) => a.localeCompare(b));
+  return JSON.stringify(entries);
 }

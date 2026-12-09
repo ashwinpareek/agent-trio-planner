@@ -44,12 +44,21 @@ export function Verification({ result }: { result: TrioResult }) {
     <section className="verify" aria-labelledby="verify-title">
       <div className="verify-head">
         <h3 id="verify-title">
-          Verification report <span className="notice">· {passed}/{checks.length} checks passed</span>
+          Verification report{" "}
+          <span className="notice">
+            · {passed}/{checks.length} checks passed
+          </span>
         </h3>
         <div className="chips" role="group" aria-label="Stress test the plan">
           <span className="mono">Stress test</span>
           {SCENARIOS.map((s) => (
-            <button key={s.id} type="button" className="chip" aria-pressed={scenario === s.id} onClick={() => setScenario(scenario === s.id ? null : s.id)}>
+            <button
+              key={s.id}
+              type="button"
+              className="chip"
+              aria-pressed={scenario === s.id}
+              onClick={() => setScenario(scenario === s.id ? null : s.id)}
+            >
               {s.label}
             </button>
           ))}

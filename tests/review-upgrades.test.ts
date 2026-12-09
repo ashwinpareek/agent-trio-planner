@@ -43,7 +43,14 @@ describe("repairSchedule", () => {
 describe("final status", () => {
   const breakdown: Breakdown = { summary: "", assumptions: [], steps: [] };
   it("keeps unresolved AI blockers and never marks the plan approved", async () => {
-    const risk = { code: "NO_PERMISSION", severity: "blocker" as const, area: "general" as const, message: "No police permission", fix: "Apply", source: "ai" as const };
+    const risk = {
+      code: "NO_PERMISSION",
+      severity: "blocker" as const,
+      area: "general" as const,
+      message: "No police permission",
+      fix: "Apply",
+      source: "ai" as const,
+    };
     const agents: TrioAgents = {
       mode: "gemini",
       mastermind: vi.fn().mockResolvedValue(breakdown),

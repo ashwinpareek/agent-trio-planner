@@ -5,12 +5,19 @@ import type { LlmClient } from "@/lib/agents/gemini";
 
 const schema = z.object({ ok: z.boolean() });
 const reply = (content: string, status = 200) =>
-  new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status, headers: { "content-type": "application/json" } });
+  new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
 
 describe("AI Gateway client", () => {
   it("sends an authenticated JSON-schema request and parses the reply", async () => {
     const fetchMock = vi.fn(async () => reply('{"ok":true}'));
-    const client = createGatewayClient(async () => "oidc-token", "google/gemini-2.5-flash", fetchMock as unknown as typeof fetch);
+    const client = createGatewayClient(
+      async () => "oidc-token",
+      "google/gemini-2.5-flash",
+      fetchMock as unknown as typeof fetch,
+    );
     await expect(client.generate({ system: "s", prompt: "p", schema })).resolves.toEqual({ ok: true });
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(GATEWAY_URL);
@@ -36,7 +43,7 @@ describe("AI Gateway client", () => {
 });
 
 describe("failover client", () => {
-  const ok: LlmClient = { generate: async <T,>() => ({ ok: true }) as T };
+  const ok: LlmClient = { generate: async <T>() => ({ ok: true }) as T };
   const failing = (): LlmClient & { calls: number } => {
     const c = {
       calls: 0,

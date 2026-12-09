@@ -34,4 +34,4 @@ export const goodPlan: Plan = {
   ],
 };
 
-export const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+export const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;

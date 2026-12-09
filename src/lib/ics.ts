@@ -9,7 +9,10 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Escapes text per RFC 5545 (backslash, comma, semicolon, newline). */
 export function escapeIcs(text: string): string {
-  return text.replace(/\\/g, "\\\\").replace(/[,;]/g, (m) => `\\${m}`).replace(/\r?\n/g, "\\n");
+  return text
+    .replace(/\\/g, "\\\\")
+    .replace(/[,;]/g, (m) => `\\${m}`)
+    .replace(/\r?\n/g, "\\n");
 }
 
 /** "2026-12-30" minus n days -> "20261220". */

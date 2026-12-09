@@ -9,6 +9,10 @@ export default defineConfig({
     environment: "node",
     include: ["tests/**/*.test.{ts,tsx}"],
     setupFiles: ["tests/setup.ts"],
-    coverage: { provider: "v8", include: ["src/lib/**", "src/components/**", "src/app/api/**"], reporter: ["text", "html"] },
+    coverage: {
+      provider: "v8",
+      include: ["src/lib/**", "src/components/**", "src/app/api/**"],
+      reporter: ["text", "html"],
+    },
   },
 });

@@ -19,7 +19,12 @@ export function Header({ live = true }: { live?: boolean }) {
             <span className="status-dot" aria-hidden="true" />
             {live ? "3 agents online" : "Agents"}
           </span>
-          <a href="https://github.com/ashwinpareek/agent-trio-planner" className="link-btn" rel="noopener noreferrer" target="_blank">
+          <a
+            href="https://github.com/ashwinpareek/agent-trio-planner"
+            className="link-btn"
+            rel="noopener noreferrer"
+            target="_blank"
+          >
             Source
           </a>
         </div>
@@ -34,7 +39,10 @@ export function Footer() {
       <span className="logo-small">
         <Logo />
       </span>
-      <p>Event plans by three AI agents · Gemini · Firebase · Next.js. Plans are suggestions; confirm prices and bookings with vendors.</p>
+      <p>
+        Event plans by three AI agents · Gemini · Firebase · Next.js. Plans are suggestions; confirm prices and bookings
+        with vendors.
+      </p>
     </footer>
   );
 }

@@ -7,9 +7,10 @@ import type { EventInput, Issue, Plan, ReviewRound, TrioEvent, TrioResult } from
 import { hasBlockers, runRuleChecks } from "../validators";
 import { repairPlan } from "../repair";
 import { diffPlans } from "../diff";
+import { CONFIG } from "../config";
 import type { TrioAgents } from "./agents";
 
-export const MAX_ROUNDS = 3;
+export const MAX_ROUNDS = CONFIG.maxReviewRounds;
 
 type Emit = (event: TrioEvent) => void;
 
@@ -22,7 +23,11 @@ async function review(
   earlier: Issue[],
 ): Promise<{ issues: Issue[]; aiReviewed: boolean }> {
   const ruleIssues = runRuleChecks(input, plan, today);
-  emit({ type: "log", agent: "devil", message: `Code checks found ${ruleIssues.length} issue(s). Asking for a risk review…` });
+  emit({
+    type: "log",
+    agent: "devil",
+    message: `Code checks found ${ruleIssues.length} issue(s). Asking for a risk review…`,
+  });
   try {
     const aiIssues = await agents.devilReview(input, plan, ruleIssues, earlier);
     return { issues: [...ruleIssues, ...aiIssues], aiReviewed: true };
@@ -43,7 +48,12 @@ export async function runTrio(
   emit({ type: "status", agent: "mastermind", state: "thinking", message: "Breaking the job into steps…" });
   const breakdown = await agents.mastermind(input);
   emit({ type: "breakdown", breakdown });
-  emit({ type: "status", agent: "mastermind", state: "done", message: `Assigned ${breakdown.steps.length} steps to Workhorse` });
+  emit({
+    type: "status",
+    agent: "mastermind",
+    state: "done",
+    message: `Assigned ${breakdown.steps.length} steps to Workhorse`,
+  });
 
   emit({ type: "status", agent: "workhorse", state: "thinking", message: "Drafting schedule, budget and checklist…" });
   const workLog = (message: string) => emit({ type: "log", agent: "workhorse", message });
@@ -65,12 +75,22 @@ export async function runTrio(
     emit({ type: "review", round: record });
 
     if (approved) {
-      emit({ type: "status", agent: "devil", state: "done", message: issues.length ? `Approved with ${issues.length} note(s)` : "Approved: no issues found" });
+      emit({
+        type: "status",
+        agent: "devil",
+        state: "done",
+        message: issues.length ? `Approved with ${issues.length} note(s)` : "Approved: no issues found",
+      });
       break;
     }
 
     const blockers = issues.filter((i) => i.severity === "blocker");
-    emit({ type: "status", agent: "devil", state: "done", message: `Sent back to Workhorse: ${blockers.length} blocker(s), ${issues.length - blockers.length} note(s)` });
+    emit({
+      type: "status",
+      agent: "devil",
+      state: "done",
+      message: `Sent back to Workhorse: ${blockers.length} blocker(s), ${issues.length - blockers.length} note(s)`,
+    });
 
     if (round === MAX_ROUNDS) {
       // Safety net: never hand the user a plan with broken arithmetic or clashes.
@@ -81,11 +101,28 @@ export async function runTrio(
       // every round stay blockers, so the plan is marked "needs attention", never approved.
       const unresolved = issues.filter((i) => i.source === "ai" && i.severity === "blocker");
       issues = [...runRuleChecks(input, plan, today), ...unresolved];
-      const final: ReviewRound = { round: round + 1, issues, approved: !hasBlockers(issues), aiReviewed: false, changes: [] };
+      const final: ReviewRound = {
+        round: round + 1,
+        issues,
+        approved: !hasBlockers(issues),
+        aiReviewed: false,
+        changes: [],
+      };
       rounds.push(final);
       emit({ type: "review", round: final });
-      emit({ type: "log", agent: "devil", message: "Max rounds reached; applied deterministic repairs and re-checked." });
-      emit({ type: "status", agent: "devil", state: "done", message: final.approved ? "Approved after final repairs" : `Needs attention: ${unresolved.length} unresolved risk(s)` });
+      emit({
+        type: "log",
+        agent: "devil",
+        message: "Max rounds reached; applied deterministic repairs and re-checked.",
+      });
+      emit({
+        type: "status",
+        agent: "devil",
+        state: "done",
+        message: final.approved
+          ? "Approved after final repairs"
+          : `Needs attention: ${unresolved.length} unresolved risk(s)`,
+      });
       break;
     }
 

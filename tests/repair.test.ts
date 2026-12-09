@@ -39,7 +39,9 @@ describe("repair", () => {
     expect(fixed).toEqual([{ start: "15:00", end: "16:00", title: "Night", owner: "x", notes: "" }]);
   });
   it("falls back to one main slot when the schedule is empty", () => {
-    expect(repairSchedule([], input)).toEqual([{ start: "10:00", end: "16:00", title: "Main event", owner: "Host", notes: "" }]);
+    expect(repairSchedule([], input)).toEqual([
+      { start: "10:00", end: "16:00", title: "Main event", owner: "Host", notes: "" },
+    ]);
   });
 
   it("compresses tasks that need more time than is left", () => {

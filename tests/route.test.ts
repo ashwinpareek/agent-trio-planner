@@ -43,7 +43,9 @@ describe("POST /api/plan", () => {
     const bad = await POST(req({ eventType: "Workshop", date: future, budget: 5, guests: 10 }, "3.3.3.3"));
     expect(bad.status).toBe(400);
     expect((await bad.json()).details[0].field).toBe("budget");
-    expect((await POST(req({ eventType: "Workshop", date: "2020-01-01", budget: 5000, guests: 10 }, "3.3.3.3"))).status).toBe(400);
+    expect(
+      (await POST(req({ eventType: "Workshop", date: "2020-01-01", budget: 5000, guests: 10 }, "3.3.3.3"))).status,
+    ).toBe(400);
     expect((await POST(req({ notes: "x".repeat(9000) }, "3.3.3.3"))).status).toBe(413);
   });
 

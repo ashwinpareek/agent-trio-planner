@@ -13,7 +13,11 @@ export default function PlanPage() {
 
   useEffect(() => {
     if (!state.result) return;
-    void track("plan_generated", { event_type: state.result.input.eventType, rounds: state.result.rounds.length, mode: state.result.mode });
+    void track("plan_generated", {
+      event_type: state.result.input.eventType,
+      rounds: state.result.rounds.length,
+      mode: state.result.mode,
+    });
     document.getElementById("result-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [state.result]);
 

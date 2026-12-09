@@ -22,10 +22,12 @@ describe("helpers", () => {
     expect(findOverlaps(plan.schedule)).toHaveLength(1);
   });
   it("treats touching slots as non-overlapping", () => {
-    expect(findOverlaps([
-      { start: "10:00", end: "11:00", title: "A", owner: "x", notes: "" },
-      { start: "11:00", end: "12:00", title: "B", owner: "x", notes: "" },
-    ])).toHaveLength(0);
+    expect(
+      findOverlaps([
+        { start: "10:00", end: "11:00", title: "A", owner: "x", notes: "" },
+        { start: "11:00", end: "12:00", title: "B", owner: "x", notes: "" },
+      ]),
+    ).toHaveLength(0);
   });
 });
 

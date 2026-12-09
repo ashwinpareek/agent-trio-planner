@@ -15,7 +15,8 @@ export function diffPlans(before: Plan, after: Plan): string[] {
   for (const [key, line] of newBudget) {
     const prev = oldBudget.get(key);
     if (!prev) changes.push(`Budget: added "${line.category}" ${inr(line.amount)}`);
-    else if (prev.amount !== line.amount) changes.push(`Budget: ${line.category} ${inr(prev.amount)} → ${inr(line.amount)}`);
+    else if (prev.amount !== line.amount)
+      changes.push(`Budget: ${line.category} ${inr(prev.amount)} → ${inr(line.amount)}`);
   }
   for (const [key, line] of oldBudget) {
     if (!newBudget.has(key)) changes.push(`Budget: removed "${line.category}"`);
@@ -38,5 +39,7 @@ export function diffPlans(before: Plan, after: Plan): string[] {
   const added = after.checklist.filter((c) => !oldTasks.has(c.task.toLowerCase()));
   for (const task of added) changes.push(`Checklist: added "${task.task}"`);
 
-  return changes.length > MAX_CHANGES ? [...changes.slice(0, MAX_CHANGES - 1), `…and ${changes.length - MAX_CHANGES + 1} more`] : changes;
+  return changes.length > MAX_CHANGES
+    ? [...changes.slice(0, MAX_CHANGES - 1), `…and ${changes.length - MAX_CHANGES + 1} more`]
+    : changes;
 }

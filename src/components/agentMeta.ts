@@ -1,7 +1,10 @@
 import type { AgentId } from "@/lib/types";
 
 /** Each agent has a shape (circle, square, triangle) so it is recognisable without colour. */
-export const AGENT_META: Record<AgentId, { name: string; role: string; detail: string; shape: "circle" | "square" | "triangle" }> = {
+export const AGENT_META: Record<
+  AgentId,
+  { name: string; role: string; detail: string; shape: "circle" | "square" | "triangle" }
+> = {
   mastermind: {
     name: "Mastermind",
     role: "Breaks the task into steps and assigns them.",

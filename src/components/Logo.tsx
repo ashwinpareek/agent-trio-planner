@@ -16,17 +16,19 @@ export const cellPos = (col: number, row: number) => ({
   y: GRID.y + row * (GRID.cell + GRID.gap),
 });
 
-export const AGENT_CELLS: Array<{ col: number; row: number; color: string; shape: "circle" | "square" | "triangle" }> = [
-  { col: 0, row: 0, color: "#9b8cff", shape: "circle" },
-  { col: 2, row: 0, color: "#ffbe55", shape: "square" },
-  { col: 3, row: 1, color: "#ff6b6b", shape: "triangle" },
-];
+export const AGENT_CELLS: Array<{ col: number; row: number; color: string; shape: "circle" | "square" | "triangle" }> =
+  [
+    { col: 0, row: 0, color: "#9b8cff", shape: "circle" },
+    { col: 2, row: 0, color: "#ffbe55", shape: "square" },
+    { col: 3, row: 1, color: "#ff6b6b", shape: "triangle" },
+  ];
 
 export function CellMark({ col, row, color, shape }: (typeof AGENT_CELLS)[number]) {
   const { x, y } = cellPos(col, row);
   const c = GRID.cell / 2;
   if (shape === "circle") return <circle cx={x + c} cy={y + c} r="2.6" fill={color} />;
-  if (shape === "square") return <rect x={x + c - 2.4} y={y + c - 2.4} width="4.8" height="4.8" rx="0.8" fill={color} />;
+  if (shape === "square")
+    return <rect x={x + c - 2.4} y={y + c - 2.4} width="4.8" height="4.8" rx="0.8" fill={color} />;
   return <path d={`M${x + c} ${y + c - 2.8} L${x + c + 3} ${y + c + 2.4} H${x + c - 3} Z`} fill={color} />;
 }
 
@@ -64,8 +66,18 @@ export function CalendarBody({ rings = true }: { rings?: boolean }) {
       <path d={roundedRect(x, y + header, w, h - header, 0, 7)} fill="#a9d65a" />
       {rings &&
         [20, 44].map((rx) => (
-        <rect key={rx} x={rx - 2} y={y - 5} width="4" height="10" rx="2" fill="#eef3ee" stroke="#0a0f0d" strokeWidth="1.2" />
-      ))}
+          <rect
+            key={rx}
+            x={rx - 2}
+            y={y - 5}
+            width="4"
+            height="10"
+            rx="2"
+            fill="#eef3ee"
+            stroke="#0a0f0d"
+            strokeWidth="1.2"
+          />
+        ))}
     </>
   );
 }
@@ -76,7 +88,17 @@ export function Cells() {
     for (let col = 0; col < GRID.cols; col++) {
       const { x, y } = cellPos(col, row);
       const checked = col === CHECK_CELL.col && row === CHECK_CELL.row;
-      cells.push(<rect key={`${col}-${row}`} x={x} y={y} width={GRID.cell} height={GRID.cell} rx="1.8" fill={checked ? "#0a0f0d" : "#e6f8c4"} />);
+      cells.push(
+        <rect
+          key={`${col}-${row}`}
+          x={x}
+          y={y}
+          width={GRID.cell}
+          height={GRID.cell}
+          rx="1.8"
+          fill={checked ? "#0a0f0d" : "#e6f8c4"}
+        />,
+      );
     }
   }
   return <>{cells}</>;
@@ -90,7 +112,14 @@ export function LogoMark({ size = 30 }: { size?: number }) {
       {AGENT_CELLS.map((c) => (
         <CellMark key={c.color} {...c} />
       ))}
-      <path d={checkPath()} fill="none" stroke="#c6f36b" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d={checkPath()}
+        fill="none"
+        stroke="#c6f36b"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
       <Clock handAngle={0} />
     </svg>
   );

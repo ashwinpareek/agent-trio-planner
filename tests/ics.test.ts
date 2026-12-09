@@ -3,7 +3,15 @@ import { escapeIcs, planToIcs, shiftDate } from "@/lib/ics";
 import type { TrioResult } from "@/lib/types";
 import { goodPlan, input } from "./fixtures";
 
-const result = { input, plan: goodPlan, breakdown: { summary: "", assumptions: [], steps: [] }, rounds: [], remaining: [], mode: "gemini", durationMs: 1 } as TrioResult;
+const result = {
+  input,
+  plan: goodPlan,
+  breakdown: { summary: "", assumptions: [], steps: [] },
+  rounds: [],
+  remaining: [],
+  mode: "gemini",
+  durationMs: 1,
+} as TrioResult;
 
 describe("ics export", () => {
   it("escapes special characters", () => expect(escapeIcs("a,b;c\nd")).toBe(String.raw`a\,b\;c\nd`));

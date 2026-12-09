@@ -69,7 +69,14 @@ describe("runTrio", () => {
   });
 
   it("merges AI review issues with rule issues and survives a failing AI review", async () => {
-    const aiIssue = { code: "NO_POWER_BACKUP", severity: "blocker" as const, area: "general" as const, message: "No power backup", fix: "Rent a generator", source: "ai" as const };
+    const aiIssue = {
+      code: "NO_POWER_BACKUP",
+      severity: "blocker" as const,
+      area: "general" as const,
+      message: "No power backup",
+      fix: "Rent a generator",
+      source: "ai" as const,
+    };
     const devilReview = vi.fn().mockResolvedValueOnce([aiIssue]).mockRejectedValueOnce(new Error("down"));
     const agents: TrioAgents = {
       mode: "gemini",

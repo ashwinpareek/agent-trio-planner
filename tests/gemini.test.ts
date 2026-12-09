@@ -55,19 +55,30 @@ describe("Gemini client", () => {
       return { text: JSON.stringify({ [field]: goodPlan[field] }) };
     });
     const log: string[] = [];
-    const plan = await agents.workhorse(input, { summary: "", assumptions: [], steps: [] }, undefined, (m) => log.push(m));
+    const plan = await agents.workhorse(input, { summary: "", assumptions: [], steps: [] }, undefined, (m) =>
+      log.push(m),
+    );
     expect(plan.schedule).toEqual(goodPlan.schedule);
     expect(plan.budget).toEqual(goodPlan.budget);
     expect(generateContent).toHaveBeenCalledTimes(3); // one call per step: schedule, budget, checklist
     expect(log).toContain("Budget done.");
     generateContent.mockReset();
     generateContent.mockImplementation(async () => ({ text: JSON.stringify({ budget: goodPlan.budget }) }));
-    const issue = { code: "BUDGET_OVER", severity: "blocker" as const, area: "budget" as const, message: "over", fix: "cut", source: "rule" as const };
+    const issue = {
+      code: "BUDGET_OVER",
+      severity: "blocker" as const,
+      area: "budget" as const,
+      message: "over",
+      fix: "cut",
+      source: "rule" as const,
+    };
     await agents.workhorse(input, { summary: "", assumptions: [], steps: [] }, { previous: goodPlan, issues: [issue] });
     expect(generateContent).toHaveBeenCalledTimes(1); // only the failing section is redone
     generateContent.mockReset();
     generateContent.mockResolvedValueOnce({
-      text: JSON.stringify({ issues: [{ code: "NO_FIRST_AID", severity: "warning", area: "general", message: "m", fix: "f" }] }),
+      text: JSON.stringify({
+        issues: [{ code: "NO_FIRST_AID", severity: "warning", area: "general", message: "m", fix: "f" }],
+      }),
     });
     const issues = await agents.devilReview(input, goodPlan, []);
     expect(issues[0]!.source).toBe("ai");

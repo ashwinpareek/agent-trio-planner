@@ -83,7 +83,8 @@ export const workhorseStepPrompt = (
 ) => {
   const steps = breakdown.steps.filter((s) => s.deliverable === deliverable);
   const base = `${describeInput(input, today)}\n\nYour assignment from Mastermind: produce ONLY the "${deliverable}" section.\nSteps:\n${
-    steps.map((s, i) => `${i + 1}. ${s.title}: ${s.instructions}`).join("\n") || `1. Produce a complete, practical ${deliverable}.`
+    steps.map((s, i) => `${i + 1}. ${s.title}: ${s.instructions}`).join("\n") ||
+    `1. Produce a complete, practical ${deliverable}.`
   }\nAssumptions: ${breakdown.assumptions.join("; ") || "none"}`;
   if (!feedback) return `${base}\n\nReturn JSON with only the "${deliverable}" field.`;
   return `${base}\n\nYour previous ${deliverable}:\n${JSON.stringify(feedback.previous[deliverable])}\n\nDevil's Advocate sent it back. Fix every issue:\n${feedback.issues

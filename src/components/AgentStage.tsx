@@ -57,7 +57,12 @@ export function AgentStage({ agents, feed, rounds = [] }: Props) {
                 </div>
                 <h3>{AGENT_META[id].name}</h3>
                 <p className="agent-role">{AGENT_META[id].role}</p>
-                <motion.p key={a.message} className="agent-msg" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }}>
+                <motion.p
+                  key={a.message}
+                  className="agent-msg"
+                  initial={reduce ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                >
                   {a.message}
                 </motion.p>
               </motion.article>
@@ -84,7 +89,12 @@ export function AgentStage({ agents, feed, rounds = [] }: Props) {
         ) : (
           <ol className="feed" aria-live="polite" aria-relevant="additions">
             {feed.map((entry) => (
-              <motion.li key={entry.id} className="feed-item" initial={reduce ? false : { opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}>
+              <motion.li
+                key={entry.id}
+                className="feed-item"
+                initial={reduce ? false : { opacity: 0, x: -8 }}
+                animate={{ opacity: 1, x: 0 }}
+              >
                 <span className={`feed-icon agent-${entry.agent}`}>
                   <AgentShape agent={entry.agent} size={12} />
                 </span>

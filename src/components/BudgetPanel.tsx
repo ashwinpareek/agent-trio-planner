@@ -18,18 +18,23 @@ export function BudgetPanel({ result }: { result: TrioResult }) {
   const [amounts, setAmounts] = useState<number[]>(() => plan.budget.map((b) => b.amount));
   const edited = amounts.some((a, i) => a !== plan.budget[i]?.amount);
 
-  const budget = plan.budget.map((b, i) => ({ ...b, amount: amounts[i] ?? b.amount }));
+  const budget = useMemo(
+    () => plan.budget.map((b, i) => ({ ...b, amount: amounts[i] ?? b.amount })),
+    [plan.budget, amounts],
+  );
   const total = budgetTotal({ budget });
   const liveIssues = useMemo(
-    () => runRuleChecks(input, { ...plan, budget }).filter((i) => i.area === "budget"),
-    // budget is derived from amounts; recompute only when they change
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [amounts, input, plan],
+    () => runRuleChecks(input, { ...plan, budget }).filter((issue) => issue.area === "budget"),
+    [input, plan, budget],
   );
 
   return (
     <div className="budget-panel">
-      <div className="budget-meter" role="img" aria-label={`Budget split: ${budget.map((b) => `${b.category} ${percent(b.amount, input.budget)}%`).join(", ")}`}>
+      <div
+        className="budget-meter"
+        role="img"
+        aria-label={`Budget split: ${budget.map((b) => `${b.category} ${percent(b.amount, input.budget)}%`).join(", ")}`}
+      >
         {budget.map((b, i) => (
           <motion.span
             key={b.category}
@@ -44,7 +49,11 @@ export function BudgetPanel({ result }: { result: TrioResult }) {
       <ul className="budget-list">
         {budget.map((b, i) => (
           <li key={b.category} className="budget-line">
-            <span className="swatch" style={{ background: BUDGET_COLORS[i % BUDGET_COLORS.length] }} aria-hidden="true" />
+            <span
+              className="swatch"
+              style={{ background: BUDGET_COLORS[i % BUDGET_COLORS.length] }}
+              aria-hidden="true"
+            />
             <div>
               <label htmlFor={`amt-${i}`}>{b.category}</label>
               {b.note && <div className="budget-note">{b.note}</div>}
@@ -58,7 +67,11 @@ export function BudgetPanel({ result }: { result: TrioResult }) {
                 min={0}
                 step={500}
                 value={b.amount}
-                onChange={(e) => setAmounts((prev) => prev.map((a, j) => (j === i ? Math.max(0, Math.round(Number(e.target.value) || 0)) : a)))}
+                onChange={(e) =>
+                  setAmounts((prev) =>
+                    prev.map((a, j) => (j === i ? Math.max(0, Math.round(Number(e.target.value) || 0)) : a)),
+                  )
+                }
               />
               <span className="notice">{percent(b.amount, input.budget)}%</span>
             </div>
@@ -81,7 +94,11 @@ export function BudgetPanel({ result }: { result: TrioResult }) {
           <strong>Live check</strong>
           <span className="notice">Edit any amount: Devil&apos;s Advocate re-checks instantly.</span>
           {edited && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAmounts(plan.budget.map((b) => b.amount))}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setAmounts(plan.budget.map((b) => b.amount))}
+            >
               Reset
             </button>
           )}

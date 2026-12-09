@@ -49,10 +49,7 @@ export const EventInputSchema = z
   .object({
     eventType: z.enum(EVENT_TYPES),
     eventName: safeText(80).optional().default(""),
-    date: z
-      .string()
-      .regex(DATE_RE, "Use YYYY-MM-DD")
-      .refine(isRealDate, "That date does not exist"),
+    date: z.string().regex(DATE_RE, "Use YYYY-MM-DD").refine(isRealDate, "That date does not exist"),
     budget: z.number().int().min(1000, "Budget must be at least ₹1,000").max(100_000_000),
     guests: z.number().int().min(1).max(100_000),
     startTime: z.string().regex(TIME_RE).default("10:00"),
@@ -111,7 +108,10 @@ export const BudgetLineSchema = z.object({
 export const ChecklistItemSchema = z.object({
   task: clip(140),
   owner: clip(60),
-  daysBefore: z.number().min(0).transform((n) => Math.min(365, Math.round(n))),
+  daysBefore: z
+    .number()
+    .min(0)
+    .transform((n) => Math.min(365, Math.round(n))),
   priority: z.enum(["high", "medium", "low"]),
 });
 export const PlanSchema = z.object({

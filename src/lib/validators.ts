@@ -16,11 +16,7 @@ export function budgetTotal(plan: Pick<Plan, "budget">): number {
 
 /** Whole days from `from` to the event date (negative when the date is past). */
 export function daysUntil(date: string, from: Date = new Date()): number {
-  const event = Date.UTC(
-    Number(date.slice(0, 4)),
-    Number(date.slice(5, 7)) - 1,
-    Number(date.slice(8, 10)),
-  );
+  const event = Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)));
   const today = Date.UTC(from.getFullYear(), from.getMonth(), from.getDate());
   return Math.round((event - today) / 86_400_000);
 }
@@ -81,13 +77,7 @@ function hasCategory(plan: Plan, essential: string): boolean {
   return plan.budget.some((line) => inCategory(line, essential));
 }
 
-function issue(
-  code: string,
-  severity: Issue["severity"],
-  area: Issue["area"],
-  message: string,
-  fix: string,
-): Issue {
+function issue(code: string, severity: Issue["severity"], area: Issue["area"], message: string, fix: string): Issue {
   return { code, severity, area, message, fix, source: "rule" };
 }
 
@@ -136,9 +126,7 @@ export function runRuleChecks(input: EventInput, plan: Plan, today: Date = new D
     }
   }
 
-  const contingency = plan.budget
-    .filter(isContingency)
-    .reduce((s, l) => s + l.amount, 0);
+  const contingency = plan.budget.filter(isContingency).reduce((s, l) => s + l.amount, 0);
   if (contingency > 0 && contingency < input.budget * 0.05) {
     issues.push(
       issue(
@@ -170,7 +158,13 @@ export function runRuleChecks(input: EventInput, plan: Plan, today: Date = new D
   for (const item of plan.schedule) {
     if (toMinutes(item.end) <= toMinutes(item.start)) {
       issues.push(
-        issue("SLOT_INVALID", "blocker", "schedule", `"${item.title}" ends before it starts (${item.start}–${item.end}).`, "Give the slot an end time after its start time."),
+        issue(
+          "SLOT_INVALID",
+          "blocker",
+          "schedule",
+          `"${item.title}" ends before it starts (${item.start}–${item.end}).`,
+          "Give the slot an end time after its start time.",
+        ),
       );
     }
     if (item.start < input.startTime || item.end > input.endTime) {
@@ -220,7 +214,13 @@ export function runRuleChecks(input: EventInput, plan: Plan, today: Date = new D
   }
   if (!plan.checklist.some((c) => c.priority === "high")) {
     issues.push(
-      issue("NO_PRIORITIES", "warning", "checklist", "No checklist task is marked high priority.", "Mark the critical-path tasks as high priority."),
+      issue(
+        "NO_PRIORITIES",
+        "warning",
+        "checklist",
+        "No checklist task is marked high priority.",
+        "Mark the critical-path tasks as high priority.",
+      ),
     );
   }
 

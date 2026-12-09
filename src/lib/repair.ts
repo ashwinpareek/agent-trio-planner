@@ -12,7 +12,6 @@ export function fromMinutes(total: number): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
-
 /** Ensures a 5–10% contingency and a total at or below the budget. */
 export function repairBudget(plan: Plan, budget: number): Plan["budget"] {
   let lines = plan.budget.map((l) => ({ ...l }));
@@ -42,7 +41,8 @@ export function repairSchedule(schedule: ScheduleItem[], input: EventInput): Sch
   const windowStart = toMinutes(input.startTime);
   const windowEnd = toMinutes(input.endTime);
   const sorted = [...schedule].sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
-  if (sorted.length === 0) return [{ start: input.startTime, end: input.endTime, title: "Main event", owner: "Host", notes: "" }];
+  if (sorted.length === 0)
+    return [{ start: input.startTime, end: input.endTime, title: "Main event", owner: "Host", notes: "" }];
   const durations = sorted.map((s) => Math.max(10, toMinutes(s.end) - toMinutes(s.start)));
   const total = durations.reduce((a, b) => a + b, 0);
   const scale = total > windowEnd - windowStart ? (windowEnd - windowStart) / total : 1;
@@ -53,7 +53,12 @@ export function repairSchedule(schedule: ScheduleItem[], input: EventInput): Sch
     const start = Math.max(cursor, scale === 1 ? Math.min(toMinutes(item.start), windowEnd - length) : cursor);
     const end = isLast && scale < 1 ? windowEnd : Math.min(start + length, windowEnd);
     cursor = end;
-    return { ...item, start: fromMinutes(start), end: fromMinutes(end), notes: scale < 1 && !item.notes ? "Shortened to fit the event hours" : item.notes };
+    return {
+      ...item,
+      start: fromMinutes(start),
+      end: fromMinutes(end),
+      notes: scale < 1 && !item.notes ? "Shortened to fit the event hours" : item.notes,
+    };
   });
 }
 
@@ -61,7 +66,12 @@ export function repairChecklist(plan: Plan, input: EventInput, today: Date = new
   const lead = Math.max(0, daysUntil(input.date, today));
   return plan.checklist.map((c) =>
     c.daysBefore > lead
-      ? { ...c, daysBefore: lead, priority: "high" as const, task: c.task.startsWith("URGENT") ? c.task : `URGENT: ${c.task}` }
+      ? {
+          ...c,
+          daysBefore: lead,
+          priority: "high" as const,
+          task: c.task.startsWith("URGENT") ? c.task : `URGENT: ${c.task}`,
+        }
       : c,
   );
 }

@@ -13,14 +13,16 @@ import { getVercelOidcToken } from "@vercel/oidc";
 import { runTrio } from "@/lib/agents/orchestrator";
 import { TtlCache, cacheKey } from "@/lib/cache";
 import { RateLimiter, clientKey } from "@/lib/rateLimit";
+import { CONFIG } from "@/lib/config";
+import { logError } from "@/lib/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-const MAX_BODY_BYTES = 8_192;
-const cache = new TtlCache<TrioResult>(100, 10 * 60_000);
-const limiter = new RateLimiter(6, 60_000);
+const MAX_BODY_BYTES = CONFIG.maxBodyBytes;
+const cache = new TtlCache<TrioResult>(CONFIG.cache.entries, CONFIG.cache.ttlMs);
+const limiter = new RateLimiter(CONFIG.rateLimit.requests, CONFIG.rateLimit.windowMs);
 
 /**
  * Gemini providers in priority order: direct Gemini API key, then Gemini via
@@ -28,11 +30,14 @@ const limiter = new RateLimiter(6, 60_000);
  */
 function buildLlm(): LlmClient | null {
   const clients: LlmClient[] = [];
-  if (process.env.GEMINI_API_KEY) clients.push(createGeminiClient(process.env.GEMINI_API_KEY, process.env.GEMINI_MODEL || undefined));
+  if (process.env.GEMINI_API_KEY)
+    clients.push(createGeminiClient(process.env.GEMINI_API_KEY, process.env.GEMINI_MODEL || undefined));
   if (process.env.VERCEL) clients.push(createGatewayClient(() => getVercelOidcToken()));
   if (clients.length === 0) return null;
-  return createFailoverClient(clients, (index, error) =>
-    console.error(`[trio] LLM provider ${index} failed:`, error instanceof Error ? error.message.slice(0, 300) : "unknown"),
+  return createFailoverClient(
+    clients,
+    (index, error) => logError(`LLM provider ${index} failed`, error),
+    CONFIG.providerCooldownMs,
   );
 }
 const llm = buildLlm();
@@ -46,7 +51,8 @@ export async function POST(request: Request) {
     return jsonError(429, "Too many plans requested. Please wait a minute and try again.");
   }
 
-  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return jsonError(413, "Request is too large.");
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES)
+    return jsonError(413, "Request is too large.");
   const raw = await request.text();
   if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return jsonError(413, "Request is too large.");
 
@@ -59,14 +65,20 @@ export async function POST(request: Request) {
 
   const parsed = EventInputSchema.safeParse(body);
   if (!parsed.success) {
-    return jsonError(400, "Please check the event details.", parsed.error.issues.map((i) => ({ field: i.path.join("."), message: i.message })));
+    return jsonError(
+      400,
+      "Please check the event details.",
+      parsed.error.issues.map((i) => ({ field: i.path.join("."), message: i.message })),
+    );
   }
   const input: EventInput = parsed.data;
   if (daysUntil(input.date) < 0) {
-    return jsonError(400, "Please check the event details.", [{ field: "date", message: "Event date must be today or later" }]);
+    return jsonError(400, "Please check the event details.", [
+      { field: "date", message: "Event date must be today or later" },
+    ]);
   }
 
-  const key = cacheKey(input as unknown as Record<string, unknown>);
+  const key = cacheKey(input);
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({
@@ -75,7 +87,11 @@ export async function POST(request: Request) {
       try {
         const cached = cache.get(key);
         if (cached) {
-          emit({ type: "log", agent: "mastermind", message: "Same request planned recently; reusing the checked plan." });
+          emit({
+            type: "log",
+            agent: "mastermind",
+            message: "Same request planned recently; reusing the checked plan.",
+          });
           emit({ type: "result", result: cached });
           return;
         }
@@ -85,13 +101,20 @@ export async function POST(request: Request) {
           try {
             result = await runTrio(input, createGeminiAgents(llm), emit);
           } catch (error) {
-            // Server log only; never sent to the client.
-            console.error("[trio] Gemini run failed:", error instanceof Error ? error.message.slice(0, 300) : "unknown");
-            emit({ type: "log", agent: "mastermind", message: "Gemini is unavailable right now; switching to the offline planner." });
+            logError("Gemini run failed", error);
+            emit({
+              type: "log",
+              agent: "mastermind",
+              message: "Gemini is unavailable right now; switching to the offline planner.",
+            });
             result = await runTrio(input, createOfflineAgents(), emit);
           }
         } else {
-          emit({ type: "log", agent: "mastermind", message: "No Gemini provider configured; running the offline planner." });
+          emit({
+            type: "log",
+            agent: "mastermind",
+            message: "No Gemini provider configured; running the offline planner.",
+          });
           result = await runTrio(input, createOfflineAgents(), emit);
         }
         // Only cache real Gemini plans, so a temporary outage is not remembered for 10 minutes.

@@ -83,7 +83,10 @@ export function useTrio() {
         signal: controller.signal,
       });
       if (!res.ok || !res.body) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string; details?: Array<{ field: string; message: string }> };
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          details?: Array<{ field: string; message: string }>;
+        };
         const fieldErrors = Object.fromEntries((data.details ?? []).map((d) => [d.field, d.message]));
         setState((s) => ({ ...s, running: false, error: data.error ?? "Request failed", fieldErrors }));
         return;

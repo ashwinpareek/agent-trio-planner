@@ -5,7 +5,16 @@ import { AGENTS } from "@/lib/types";
 import { AGENT_META } from "./agentMeta";
 import { AgentShape } from "./AgentShape";
 
-const EVENTS = ["College fests", "Workshops", "Birthday parties", "Hackathons", "Wedding receptions", "Conferences", "Farewells", "Offsites"];
+const EVENTS = [
+  "College fests",
+  "Workshops",
+  "Birthday parties",
+  "Hackathons",
+  "Wedding receptions",
+  "Conferences",
+  "Farewells",
+  "Offsites",
+];
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 /** Preview card: what a run looks like, so the idea is clear before anyone types. */
@@ -42,7 +51,12 @@ function PreviewCard() {
           <span className={lines[i]![1] === "back" ? "preview-back" : ""}>{lines[i]![0]}</span>
         </motion.div>
       ))}
-      <motion.div className="preview-total" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.8 }}>
+      <motion.div
+        className="preview-total"
+        initial={reduce ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 1.8 }}
+      >
         <span className="mono">Budget</span>
         <strong>₹1,50,000</strong>
         <span className="stamp stamp-approved">CHECKED ✓</span>
@@ -70,8 +84,8 @@ export function Hero() {
             Three agents plan your event. <em>One of them tries to break it.</em>
           </motion.h1>
           <motion.p className="lede" data-splash="2" {...rise(0.35)}>
-            Enter the event type, date, budget and guests. Get a schedule, budget split and checklist that has already been checked
-            for overspending, clashing timings and forgotten items.
+            Enter the event type, date, budget and guests. Get a schedule, budget split and checklist that has already
+            been checked for overspending, clashing timings and forgotten items.
           </motion.p>
           <motion.div className="hero-actions" data-splash="3" {...rise(0.5)}>
             <Link href="/plan" className="btn btn-primary">

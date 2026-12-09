@@ -16,7 +16,10 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run lint && npm run typecheck && npm run format:check && npm test"
   },
   "dependencies": {
     "@google/genai": "^3.8.0",
@@ -42,6 +45,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.1",
     "jsdom": "^31.0.1",
+    "prettier": "^3.10.2",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }
