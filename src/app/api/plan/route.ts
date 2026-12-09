@@ -68,7 +68,9 @@ export async function POST(request: Request) {
           try {
             const llm = createGeminiClient(apiKey, process.env.GEMINI_MODEL || undefined);
             result = await runTrio(input, createGeminiAgents(llm), emit);
-          } catch {
+          } catch (error) {
+            // Server log only; never sent to the client.
+            console.error("[trio] Gemini run failed:", error instanceof Error ? error.message.slice(0, 500) : "unknown");
             emit({ type: "log", agent: "mastermind", message: "Gemini is unavailable right now; switching to the offline planner." });
             result = await runTrio(input, createOfflineAgents(), emit);
           }
