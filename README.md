@@ -6,6 +6,8 @@
 **Live demo:** https://agent-trio-planner-snowy.vercel.app
 **Built for:** PromptWars × Syntax Squad (Hack2skill · Google for Developers), 9 December 2026
 
+![Agent Trio planning a college fest](docs/app.png)
+
 ---
 
 ## Chosen vertical and problem statement
@@ -21,6 +23,10 @@
 | 😈 **Devil's Advocate** | Checks for mistakes and risks, sends work back to be fixed | **Two layers:** (1) deterministic code checks for things an LLM gets wrong (arithmetic, time clashes, dates); (2) a Gemini risk review for what code cannot see (permissions, power backup, first aid, flow). Any **blocker** sends the plan back to Workhorse, up to 3 rounds. `src/lib/validators.ts`, `src/lib/agents/orchestrator.ts` |
 
 **Goal → result:** the user always receives a plan that is **practical** (Indian market context, owners for every slot and task), **checked** (a visible review trail shows what was rejected and how it was fixed) and **ready to use** (tick-off checklist, print/PDF, copy as text, share link).
+
+### Devil's Advocate in action
+
+![Review trail: drafts sent back, fixed, then approved](docs/review-trail.png)
 
 ## How it works
 
