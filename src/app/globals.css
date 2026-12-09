@@ -355,3 +355,5 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { background: 
 .changes ul { margin: 6px 0 0; padding-left: 18px; font-size: 0.86rem; color: var(--ok); }
 .intro { overflow: hidden; }
 .intro-flash { position: absolute; inset: 0; background: var(--bg); pointer-events: none; }
+.intro-svg { width: min(56vw, 260px); height: auto; }
+.logo .logo-mark { width: 34px; height: 34px; }

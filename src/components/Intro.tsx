@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { APP_NAME, HOUSE, WindowAgents } from "./Logo";
+import { APP_NAME, BALLOONS, Balloon, HOUSE, KNOT, WindowAgents } from "./Logo";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 const SEEN_KEY = "occasio-intro-seen";
@@ -27,7 +27,7 @@ export function Intro() {
       // storage unavailable: just play it
     }
     if (reduce || seen) return;
-    const timers = [setTimeout(() => setPhase("build"), 0), setTimeout(() => setPhase("push"), 2900), setTimeout(() => setPhase("off"), 3900)];
+    const timers = [setTimeout(() => setPhase("build"), 0), setTimeout(() => setPhase("push"), 3200), setTimeout(() => setPhase("off"), 4200)];
     const skip = () => setPhase("off");
     window.addEventListener("keydown", skip, { once: true });
     return () => {
@@ -46,9 +46,9 @@ export function Intro() {
             className="intro-stage"
             animate={pushing ? { scale: 38 } : { scale: 1 }}
             transition={pushing ? { duration: 1, ease: [0.7, 0, 0.84, 0] } : { duration: 0 }}
-            style={{ transformOrigin: `${((focus.x + 8) / 80) * 260}px ${((focus.y + 8) / 80) * 260}px` }}
+            style={{ transformOrigin: `${((focus.x + 8) / 80) * 260}px ${((focus.y + 30) / 98) * 318}px` }}
           >
-            <svg viewBox="-8 -8 80 80" className="intro-svg" width="260" height="260">
+            <svg viewBox="-8 -30 80 98" className="intro-svg" width="260" height="318">
               {[7, 30, 58].map((v, i) => (
                 <motion.line key={`h${v}`} x1="-8" x2="72" y1={v} y2={v} className="guide" initial={{ pathLength: 0 }} animate={{ pathLength: 1, opacity: pushing ? 0 : 1 }} transition={{ delay: 0.05 * i, duration: 0.6, ease: EASE }} />
               ))}
@@ -64,6 +64,39 @@ export function Intro() {
               {/* fill */}
               <motion.path d={HOUSE.roof} fill="#c6f36b" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.35, duration: 0.3 }} />
               <motion.path d={HOUSE.body} fill="#c6f36b" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.35, duration: 0.3 }} />
+              {/* balloons inflate from the roof peak, bob, then fly away as we push in */}
+              {BALLOONS.map((b, i) => (
+                <motion.g
+                  key={b.color}
+                  initial={{ opacity: 0, x: KNOT.x - b.cx, y: KNOT.y - b.cy, scale: 0.2 }}
+                  animate={
+                    pushing
+                      ? { opacity: 0, x: (b.cx - KNOT.x) * 2.5, y: -90, scale: 1 }
+                      : { opacity: 1, x: 0, y: [0, -1.5, 0], scale: 1, rotate: [0, b.tilt / 4, 0] }
+                  }
+                  transition={
+                    pushing
+                      ? { duration: 0.8, ease: [0.4, 0, 1, 1] }
+                      : { delay: 1.55 + i * 0.12, x: { type: "spring", stiffness: 120, damping: 10, delay: 1.55 + i * 0.12 }, y: { duration: 2.2, repeat: Infinity, ease: "easeInOut", delay: 1.55 + i * 0.12 }, rotate: { duration: 2.6, repeat: Infinity, ease: "easeInOut" }, scale: { type: "spring", stiffness: 200, damping: 12, delay: 1.55 + i * 0.12 } }
+                  }
+                  style={{ transformOrigin: `${b.cx}px ${b.cy + 7}px` }}
+                >
+                  <motion.path
+                    d={`M${b.cx} ${b.cy + 7.6} Q${(b.cx + KNOT.x) / 2} ${KNOT.y - 4} ${KNOT.x} ${KNOT.y}`}
+                    stroke="#d5ddd7"
+                    strokeWidth="0.6"
+                    fill="none"
+                    initial={{ pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{ delay: 1.7 + i * 0.12, duration: 0.4 }}
+                  />
+                  <Balloon cx={b.cx} cy={b.cy} color={b.color} />
+                </motion.g>
+              ))}
+              {/* confetti */}
+              {[[4, -14, "#c6f36b"], [60, -20, "#9b8cff"], [10, -26, "#ffbe55"], [56, -4, "#ff6b6b"], [-2, 2, "#ffbe55"], [66, 6, "#c6f36b"]].map(([x, y, c], i) => (
+                <motion.circle key={i} cx={x as number} cy={y as number} r="1.1" fill={c as string} initial={{ opacity: 0, scale: 0 }} animate={{ opacity: pushing ? 0 : 1, scale: 1 }} transition={{ delay: 1.9 + i * 0.06, type: "spring", stiffness: 400, damping: 10 }} />
+              ))}
               {/* the window: dark, then it lights up from inside */}
               <motion.rect x={W.x} y={W.y} width={W.w} height={W.h} rx="2.5" fill="#0a0f0d" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.45, duration: 0.2 }} />
               <motion.rect
