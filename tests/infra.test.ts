@@ -78,3 +78,14 @@ describe("extractJson", () => {
     expect(() => extractJson("sorry")).toThrow();
   });
 });
+
+describe("modelJsonSchema", () => {
+  it("keeps structure and enums but drops decoding-heavy constraints", async () => {
+    const { modelJsonSchema } = await import("@/lib/agents/gemini");
+    const { PlanSchema } = await import("@/lib/types");
+    const text = JSON.stringify(modelJsonSchema(PlanSchema));
+    expect(text).toContain('"enum"');
+    expect(text).toContain('"schedule"');
+    expect(text).not.toMatch(/maxLength|pattern|maxItems/);
+  });
+});

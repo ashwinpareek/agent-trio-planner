@@ -27,6 +27,17 @@ const safeText = (max: number) =>
     .max(max)
     .transform((s) => s.replace(/[<>]/g, ""));
 
+/**
+ * Lenient string for model output: over-long text is clipped instead of rejected,
+ * so one verbose field does not throw away an otherwise valid plan.
+ */
+const clip = (max: number) => z.string().transform((v) => v.slice(0, max));
+const clipList = <T extends z.ZodTypeAny>(item: T, min: number, max: number) =>
+  z
+    .array(item)
+    .min(min)
+    .transform((list) => list.slice(0, max));
+
 export const EventInputSchema = z
   .object({
     eventType: z.enum(EVENT_TYPES),
@@ -52,43 +63,52 @@ export type AgentId = (typeof AGENTS)[number];
 
 /** Mastermind output: the work breakdown. */
 export const TaskStepSchema = z.object({
-  id: z.string().min(1).max(20),
-  title: z.string().min(1).max(120),
+  id: clip(20),
+  title: clip(120),
   deliverable: z.enum(["schedule", "budget", "checklist"]),
   assignee: z.literal("workhorse"),
-  instructions: z.string().max(400),
+  instructions: clip(400),
 });
 export const BreakdownSchema = z.object({
-  summary: z.string().max(400),
-  assumptions: z.array(z.string().max(200)).max(8),
-  steps: z.array(TaskStepSchema).min(3).max(8),
+  summary: clip(400),
+  assumptions: clipList(clip(200), 0, 8),
+  steps: clipList(TaskStepSchema, 3, 8),
 });
 export type Breakdown = z.infer<typeof BreakdownSchema>;
 
 /** Workhorse output: the plan itself. */
+/** Model times like "9:00" or "09:00:00" are normalised to "HH:MM" before validation. */
+const modelTime = z
+  .string()
+  .transform((t) => {
+    const m = /^(\d{1,2}):(\d{2})/.exec(t.trim());
+    return m ? `${m[1]!.padStart(2, "0")}:${m[2]}` : t;
+  })
+  .pipe(z.string().regex(TIME_RE));
+
 export const ScheduleItemSchema = z.object({
-  start: z.string().regex(TIME_RE),
-  end: z.string().regex(TIME_RE),
-  title: z.string().min(1).max(100),
-  owner: z.string().max(60),
-  notes: z.string().max(200).default(""),
+  start: modelTime,
+  end: modelTime,
+  title: clip(100),
+  owner: clip(60),
+  notes: clip(200).default(""),
 });
 export const BudgetLineSchema = z.object({
-  category: z.string().min(1).max(60),
-  amount: z.number().int().min(0),
-  note: z.string().max(200).default(""),
+  category: clip(60),
+  amount: z.number().min(0).transform(Math.round),
+  note: clip(200).default(""),
 });
 export const ChecklistItemSchema = z.object({
-  task: z.string().min(1).max(140),
-  owner: z.string().max(60),
-  daysBefore: z.number().int().min(0).max(365),
+  task: clip(140),
+  owner: clip(60),
+  daysBefore: z.number().min(0).transform((n) => Math.min(365, Math.round(n))),
   priority: z.enum(["high", "medium", "low"]),
 });
 export const PlanSchema = z.object({
-  title: z.string().min(1).max(120),
-  schedule: z.array(ScheduleItemSchema).min(1).max(30),
-  budget: z.array(BudgetLineSchema).min(1).max(20),
-  checklist: z.array(ChecklistItemSchema).min(1).max(40),
+  title: clip(120),
+  schedule: clipList(ScheduleItemSchema, 1, 30),
+  budget: clipList(BudgetLineSchema, 1, 20),
+  checklist: clipList(ChecklistItemSchema, 1, 40),
 });
 export type Plan = z.infer<typeof PlanSchema>;
 export type ScheduleItem = z.infer<typeof ScheduleItemSchema>;
@@ -97,19 +117,17 @@ export type ChecklistItem = z.infer<typeof ChecklistItemSchema>;
 
 /** Devil's Advocate output. */
 export const IssueSchema = z.object({
-  code: z.string().max(40),
+  code: clip(40),
   severity: z.enum(["blocker", "warning"]),
   area: z.enum(["schedule", "budget", "checklist", "general"]),
-  message: z.string().max(300),
-  fix: z.string().max(300),
+  message: clip(300),
+  fix: clip(300),
   source: z.enum(["rule", "ai"]),
 });
 export type Issue = z.infer<typeof IssueSchema>;
 
 export const AiReviewSchema = z.object({
-  issues: z
-    .array(IssueSchema.omit({ source: true }))
-    .max(8),
+  issues: clipList(IssueSchema.omit({ source: true }), 0, 8),
 });
 
 export interface ReviewRound {

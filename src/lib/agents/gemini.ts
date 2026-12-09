@@ -19,6 +19,30 @@ export interface LlmClient {
 export const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const TIMEOUT_MS = 45_000;
 
+const CONSTRAINT_KEYS = new Set([
+  "maxLength", "minLength", "pattern", "maxItems", "minItems", "maximum", "minimum",
+  "exclusiveMaximum", "exclusiveMinimum", "format", "$schema", "default",
+]);
+
+/**
+ * JSON schema for the model: structure and enums only. Length/range constraints
+ * make Gemini's constrained decoder too large, so they are enforced by Zod afterwards.
+ */
+export function modelJsonSchema(schema: z.ZodType): unknown {
+  const strip = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(strip);
+    if (node && typeof node === "object") {
+      return Object.fromEntries(
+        Object.entries(node as Record<string, unknown>)
+          .filter(([key]) => !CONSTRAINT_KEYS.has(key))
+          .map(([key, value]) => [key, strip(value)]),
+      );
+    }
+    return node;
+  };
+  return strip(z.toJSONSchema(schema, { io: "input", unrepresentable: "any" }));
+}
+
 /** Extracts the first JSON object from a model reply (tolerates code fences). */
 export function extractJson(text: string): unknown {
   const start = text.indexOf("{");
@@ -44,7 +68,7 @@ export function createGeminiClient(apiKey: string, model: string = DEFAULT_MODEL
               systemInstruction: system,
               temperature,
               responseMimeType: "application/json",
-              responseJsonSchema: z.toJSONSchema(schema, { io: "input" }),
+              responseJsonSchema: modelJsonSchema(schema),
               abortSignal: controller.signal,
             },
           });

@@ -3,8 +3,7 @@
  * deployment's Vercel OIDC token, so no extra secret is stored. Used as a fallback
  * when the direct Gemini API key is rejected (e.g. free tier unavailable).
  */
-import { z } from "zod";
-import { extractJson, type LlmClient, type LlmRequest } from "./gemini";
+import { extractJson, modelJsonSchema, type LlmClient, type LlmRequest } from "./gemini";
 
 export const GATEWAY_URL = "https://ai-gateway.vercel.sh/v1/chat/completions";
 export const GATEWAY_MODEL = "google/gemini-2.5-flash";
@@ -33,7 +32,7 @@ export function createGatewayClient(getToken: TokenSource, model: string = GATEW
               ],
               response_format: {
                 type: "json_schema",
-                json_schema: { name: "output", strict: false, schema: z.toJSONSchema(schema, { io: "input" }) },
+                json_schema: { name: "output", strict: false, schema: modelJsonSchema(schema) },
               },
             }),
           });
@@ -55,7 +54,7 @@ export function createGatewayClient(getToken: TokenSource, model: string = GATEW
  * Tries each client in order. A client that fails is skipped for the next
  * `cooldownMs`, so a rejected key does not add latency to every call.
  */
-export function createFailoverClient(clients: LlmClient[], onFailover: (index: number, error: unknown) => void = () => {}, cooldownMs = 5 * 60_000): LlmClient {
+export function createFailoverClient(clients: LlmClient[], onFailover: (index: number, error: unknown) => void = () => {}, cooldownMs = 60_000): LlmClient {
   const disabledUntil = new Map<number, number>();
   return {
     async generate<T>(req: LlmRequest<T>): Promise<T> {
