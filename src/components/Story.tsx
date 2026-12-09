@@ -14,7 +14,7 @@ const STORY: Record<(typeof AGENTS)[number], { pain: string; fix: string }> = {
 export function Story() {
   const reduce = useReducedMotion();
   return (
-    <section className="container story" aria-labelledby="story-title">
+    <section id="how" className="container story" aria-labelledby="story-title">
       <h2 id="story-title" className="section-title">
         How the trio works
       </h2>

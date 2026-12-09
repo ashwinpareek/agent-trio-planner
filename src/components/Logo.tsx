@@ -1,32 +1,29 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
-
 /**
- * Trio mark: a lime planner tray holding the three agents
- * (violet circle = Mastermind, amber square = Workhorse, red triangle = Devil's Advocate).
+ * Tikdi mark: a lime event ticket with three punched holes, one per agent:
+ * circle = Mastermind, square = Workhorse, triangle = Devil's Advocate.
  */
-export function LogoMark({ size = 30, animated = false }: { size?: number; animated?: boolean }) {
-  const reduce = useReducedMotion();
-  const drop = (i: number) =>
-    animated && !reduce
-      ? { initial: { y: -40, opacity: 0 }, animate: { y: 0, opacity: 1 }, transition: { delay: 0.15 + i * 0.14, type: "spring" as const, stiffness: 260, damping: 14 } }
-      : {};
+export const TICKET_PATH =
+  "M8 14 Q8 8 14 8 H50 Q56 8 56 14 V24 Q50 24 50 32 Q50 40 56 40 V50 Q56 56 50 56 H14 Q8 56 8 50 V40 Q14 40 14 32 Q14 24 8 24 Z";
+
+export function LogoMark({ size = 30, title }: { size?: number; title?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="logo-mark">
-      <motion.circle cx="18" cy="24" r="9" fill="#9b8cff" {...drop(0)} />
-      <motion.rect x="25" y="12" width="15" height="15" rx="2.5" fill="#ffbe55" {...drop(1)} />
-      <motion.path d="M48 9 L57 27 H39 Z" fill="#ff6b6b" {...drop(2)} />
-      <path d="M6 30 H58 L52 56 Q51.3 59 48 59 H16 Q12.7 59 12 56 Z" fill="#c6f36b" />
-      <rect x="22" y="39" width="20" height="6" rx="3" fill="#0a0f0d" />
+    <svg width={size} height={size} viewBox="0 0 64 64" role={title ? "img" : undefined} aria-hidden={title ? undefined : true} aria-label={title} className="logo-mark">
+      <path d={TICKET_PATH} fill="#c6f36b" />
+      <circle cx="24" cy="24" r="5" fill="#9b8cff" />
+      <rect x="35" y="19" width="10" height="10" rx="1.8" fill="#ffbe55" />
+      <path d="M32 34 L38 45 H26 Z" fill="#ff6b6b" />
     </svg>
   );
 }
+
+export const APP_NAME = "Tikdi";
 
 export function Logo() {
   return (
     <span className="logo">
       <LogoMark />
-      <span className="logo-word">trio</span>
+      <span className="logo-word">{APP_NAME}</span>
     </span>
   );
 }

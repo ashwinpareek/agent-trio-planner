@@ -1,4 +1,6 @@
-# Agent Trio · AI Event Planner
+# Tikdi · AI Event Planner (The Agent Trio)
+
+*Tikdi* is Hindi slang for "a group of three": three AI agents plan your event together.
 
 > **One plans. One builds. One tries to break it.**
 > Three cooperating Gemini agents turn an event type, date, budget and guest count into a **schedule, budget split and checklist** that has been checked for mistakes before you see it.
@@ -6,7 +8,7 @@
 **Live demo:** https://agent-trio-planner-snowy.vercel.app
 **Built for:** PromptWars × Syntax Squad (Hack2skill · Google for Developers), 9 December 2026
 
-![Agent Trio planning a college fest](docs/app.png)
+![Tikdi planning a college fest](docs/app.png)
 
 ---
 

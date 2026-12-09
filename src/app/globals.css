@@ -285,3 +285,44 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { background: 
 .agent-workhorse .agent-icon, .feed-icon.agent-workhorse, .agent-card.agent-workhorse[data-state="thinking"] { color: var(--workhorse); }
 .agent-devil .agent-icon, .feed-icon.agent-devil, .agent-card.agent-devil[data-state="thinking"] { color: var(--devil); }
 .agent-card[data-state="thinking"] h3, .agent-card[data-state="thinking"] .agent-msg { color: var(--ink); }
+
+/* ---------- Tikdi: intro, landing hero, plan page ---------- */
+.intro { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: grid; place-items: center; cursor: pointer; }
+.intro-stage { display: grid; justify-items: center; gap: 10px; }
+.intro-svg { width: min(56vw, 260px); height: min(56vw, 260px); overflow: visible; }
+.intro-svg .guide { stroke: rgba(198, 243, 107, 0.16); stroke-width: 0.25; fill: none; }
+.intro-svg .outline { stroke: var(--accent); stroke-width: 0.6; fill: none; }
+.intro-svg .handle { fill: var(--bg); stroke: var(--accent); stroke-width: 0.35; }
+.intro-word { font-size: clamp(2.6rem, 7vw, 4.4rem); font-weight: 600; letter-spacing: -0.05em; }
+.intro-tag { font-family: var(--serif); font-style: italic; color: var(--muted); font-size: 1.15rem; }
+
+.hero { padding: 56px 0 0; }
+.hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center; }
+@media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
+.hero-copy { display: grid; gap: 18px; justify-items: start; text-align: left; }
+.hero-copy h1 { margin: 0; font-size: clamp(2.3rem, 5.2vw, 4.4rem); line-height: 1.02; letter-spacing: -0.045em; font-weight: 600; max-width: 15ch; }
+.hero-copy h1 em { font-family: var(--serif); font-weight: 400; color: var(--accent); }
+.hero-copy .lede { margin: 0; max-width: 52ch; color: var(--muted); font-size: 1.05rem; }
+.hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.hero-actions .btn { text-decoration: none; }
+.hero-ticks { list-style: none; padding: 0; margin: 0; display: flex; gap: 18px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.preview { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: grid; gap: 10px; box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.9), 0 0 120px -40px rgba(198, 243, 107, 0.35); }
+.preview-head { display: flex; justify-content: space-between; }
+.preview-live { color: var(--accent); }
+.preview-row { display: grid; grid-template-columns: 16px 130px 1fr; gap: 10px; align-items: center; background: var(--surface-2); border-radius: 10px; padding: 11px 12px; font-size: 0.88rem; }
+.preview-row strong { color: var(--ink); }
+.preview-row span { color: var(--ink-soft); }
+.preview-back { color: var(--devil) !important; font-weight: 600; }
+.preview-total { display: flex; align-items: center; gap: 12px; border-top: 1px dashed var(--line); padding-top: 12px; }
+.preview-total strong { font-size: 1.4rem; letter-spacing: -0.03em; margin-right: auto; }
+.cta-band { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 20px; padding: 28px 30px; margin: 10px auto 60px; background: radial-gradient(600px 200px at 0% 0%, rgba(198, 243, 107, 0.12), transparent), var(--surface); }
+.cta-band h2 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.4rem); letter-spacing: -0.03em; font-weight: 600; }
+.cta-band h2 em { font-family: var(--serif); font-weight: 400; color: var(--accent); }
+.cta-band .btn { text-decoration: none; }
+.link-cta { background: var(--accent); color: var(--accent-ink) !important; }
+.link-cta:hover { background: #d6ff86 !important; }
+@media (max-width: 700px) { .topbar-right .link-btn:first-child, .status-pill { display: none; } }
+.plan-page { padding-top: 26px; }
+.plan-head { margin-bottom: 18px; }
+.plan-head h1 { margin: 0; font-size: clamp(1.8rem, 3.4vw, 2.6rem); letter-spacing: -0.04em; font-weight: 600; }
+.plan-head .lede { margin: 6px 0 0; color: var(--muted); }
