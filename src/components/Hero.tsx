@@ -1,71 +1,44 @@
 "use client";
 import { motion, useReducedMotion } from "motion/react";
-import { BlockWord } from "./BlockWord";
+import { AGENTS } from "@/lib/types";
 import { AGENT_META } from "./agentMeta";
 import { AgentShape } from "./AgentShape";
-import { AGENTS } from "@/lib/types";
 
-const META: Array<[string, string]> = [
-  ["(Input)", "Event type · date · budget · guests"],
-  ["(Team)", "3 Gemini agents"],
-  ["(Output)", "Schedule · budget split · checklist"],
-  ["(Promise)", "Checked before you see it"],
-];
-
-/** Hero: block wordmark, meta bar and a three-card "how it works" strip readable at a glance. */
+/** Compact hero: the promise in one line, then the three agents as a readable flow. */
 export function Hero() {
   const reduce = useReducedMotion();
+  const rise = (i: number) => ({
+    initial: reduce ? false : ({ opacity: 0, y: 14 } as const),
+    animate: { opacity: 1, y: 0 },
+    transition: { delay: reduce ? 0 : 0.08 * i, duration: 0.6, ease: [0.16, 1, 0.3, 1] as const },
+  });
   return (
-    <section className="hero" aria-labelledby="hero-title">
-      <h1 id="hero-title" className="sr-only">
-        Agent Trio: an AI event planner where three agents plan, build and check your event
-      </h1>
-      <div className="container">
-        <BlockWord word="AGENT TRIO" className="wordmark" label="Agent Trio" />
-        <ul className="meta-bar" aria-label="At a glance">
-          {META.map(([k, v], i) => (
-            <motion.li
-              key={k}
-              initial={reduce ? false : { y: 16, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: reduce ? 0 : 0.5 + i * 0.07, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <span className="t-label">{k}</span>
-              <strong>{v}</strong>
-            </motion.li>
-          ))}
-        </ul>
-
-        <ol className="how" aria-label="How the three agents work">
-          {AGENTS.map((id, i) => {
-            const meta = AGENT_META[id];
-            return (
-              <motion.li
-                key={id}
-                className={`how-card how-${id}`}
-                initial={reduce ? false : { y: 40 }}
-                animate={{ y: 0 }}
-                transition={{ delay: reduce ? 0 : 0.75 + i * 0.1, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-              >
-                <div className="how-top">
-                  <span className="t-label">1.{i + 1}</span>
-                  <AgentShape agent={id} size={34} />
-                </div>
-                <h2>{meta.name}</h2>
-                <p>{meta.role}</p>
-                <p className="how-detail">{meta.detail}</p>
-              </motion.li>
-            );
-          })}
-          <li className="how-loop" aria-label="Devil's Advocate sends flawed drafts back to Workhorse until they pass">
-            <svg viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M110 30 C 80 44, 40 44, 10 30" />
-              <path d="M16 24 L 9 30 L 18 33" />
-            </svg>
-            <span>Sent back until it passes</span>
+    <section className="container hero" aria-labelledby="hero-title">
+      <motion.p className="eyebrow" {...rise(0)}>
+        AI event planner
+      </motion.p>
+      <motion.h1 id="hero-title" {...rise(1)}>
+        One plans. One builds. <span className="accent">One checks it.</span>
+      </motion.h1>
+      <motion.p className="lede" {...rise(2)}>
+        Enter the event type, date, budget and guests. Three agents turn it into a schedule, budget split and checklist that has
+        been checked for mistakes before you see it.
+      </motion.p>
+      <motion.ol className="flow" aria-label="How the three agents work" {...rise(3)}>
+        {AGENTS.map((id, i) => (
+          <li key={id} className={`flow-step flow-${id}`}>
+            <span className="flow-icon">
+              <AgentShape agent={id} size={18} />
+            </span>
+            <span>
+              <strong>{AGENT_META[id].name}</strong>
+              <small>{AGENT_META[id].role}</small>
+            </span>
+            {i < 2 && <span className="flow-arrow" aria-hidden="true">→</span>}
           </li>
-        </ol>
-      </div>
+        ))}
+        <li className="flow-back">↺ Sends work back until it passes</li>
+      </motion.ol>
     </section>
   );
 }

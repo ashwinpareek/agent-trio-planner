@@ -9,7 +9,7 @@ import { firebaseEnabled, savePlan } from "@/lib/firebase";
 const TABS = ["Schedule", "Budget", "Checklist", "Review trail"] as const;
 type Tab = (typeof TABS)[number];
 const slug = (t: Tab) => t.toLowerCase().replace(/\s+/g, "-");
-const COLORS = ["#0c0c0c", "#d7261e", "#6b6b65", "#a8a59a", "#3d3d38", "#e07a5f", "#8a8a83", "#2f2f2c"];
+const COLORS = ["#5b45e0", "#22a06b", "#e8892b", "#2f80ed", "#c2416c", "#8a8fa3", "#0f9fa8", "#b7791f"];
 
 interface Props {
   result: TrioResult;
