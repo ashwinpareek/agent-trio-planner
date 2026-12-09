@@ -7,7 +7,7 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 const VIEW = { x: -6, y: -6, size: 76 };
 const PX = 280;
 /** Timeline in seconds: a slow, Tokri-style construction, then the clock reveal. */
-const T = { guides: 0, outline: 0.5, fill: 1.4, rings: 1.6, cells: 1.85, agents: 2.85, check: 3.5, clock: 3.8, hand: 4.0, word: 4.2, tag: 4.5, reveal: 5.3 };
+const T = { guides: 0, outline: 0.4, fill: 1.2, rings: 1.35, cells: 1.55, agents: 2.4, check: 2.95, clock: 3.2, hand: 3.4, word: 3.55, tag: 3.8, reveal: 4.5 };
 
 /**
  * Calendar build + clock reveal: the planner page is constructed piece by piece
@@ -22,17 +22,11 @@ export function CircleSplash({ onDone }: { onDone: () => void }) {
   const cy = useMotionValue(50);
   const mask = useMotionTemplate`radial-gradient(circle at ${cx}px ${cy}px, transparent ${radius}px, #000 calc(${radius}px + 1px))`;
   const [opening, setOpening] = useState(false);
-  // The clock face grows with the opening: its lime rim frames the hole and its hand keeps sweeping.
+  // The clock face grows with the opening: its lime rim frames the hole.
   const RIM = 14;
   const rimLeft = useTransform(() => cx.get() - radius.get() - RIM);
   const rimTop = useTransform(() => cy.get() - radius.get() - RIM);
   const rimSize = useTransform(() => 2 * (radius.get() + RIM));
-  const handLength = useTransform(() => radius.get() * 0.78);
-  const handAngle = useMotionValue(0);
-  const handTop = useTransform(() => cy.get() - handLength.get());
-  const shortLength = useTransform(() => radius.get() * 0.45);
-  const shortTop = useTransform(() => cy.get() - shortLength.get());
-  const shortAngle = useTransform(() => 120 + handAngle.get() / 12);
 
   useEffect(() => {
     cx.set(window.innerWidth / 2);
@@ -49,11 +43,10 @@ export function CircleSplash({ onDone }: { onDone: () => void }) {
       const far = Math.hypot(Math.max(cx.get(), window.innerWidth - cx.get()), Math.max(cy.get(), window.innerHeight - cy.get())) + 20;
       const startRadius = ((CLOCK.r - 2.2) / VIEW.size) * (r?.width ?? PX);
       radius.set(startRadius);
-      animate(handAngle, 360, { duration: 1.5, ease: [0.45, 0, 0.2, 1] });
-      animate(radius, far, { duration: 1.5, ease: [0.7, 0, 0.3, 1] }).then(onDone);
+      animate(radius, far, { duration: 1.3, ease: [0.7, 0, 0.3, 1] }).then(onDone);
     }, T.reveal * 1000);
     return () => clearTimeout(start);
-  }, [cx, cy, radius, handAngle, onDone]);
+  }, [cx, cy, radius, onDone]);
 
   const cells: Array<{ col: number; row: number }> = [];
   for (let row = 0; row < GRID.rows; row++) for (let col = 0; col < GRID.cols; col++) cells.push({ col, row });
@@ -65,8 +58,6 @@ export function CircleSplash({ onDone }: { onDone: () => void }) {
       {opening && (
         <>
           <motion.span className="clock-rim" style={{ left: rimLeft, top: rimTop, width: rimSize, height: rimSize, borderWidth: RIM }} />
-          <motion.span className="clock-hand" style={{ left: cx, top: handTop, height: handLength, rotate: handAngle }} />
-          <motion.span className="clock-hand clock-hand-short" style={{ left: cx, top: shortTop, height: shortLength, rotate: shortAngle }} />
         </>
       )}
     </div>
@@ -91,7 +82,7 @@ export function CircleSplash({ onDone }: { onDone: () => void }) {
             const { x, y } = cellPos(col, row);
             const checked = col === CHECK_CELL.col && row === CHECK_CELL.row;
             return (
-              <motion.rect key={`${col}-${row}`} x={x} y={y} width={GRID.cell} height={GRID.cell} rx="1.8" fill={checked ? "#0a0f0d" : "#e6f8c4"} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: T.cells + i * 0.075, type: "spring", stiffness: 420, damping: 18 }} style={{ transformOrigin: at(x + GRID.cell / 2, y + GRID.cell / 2) }} />
+              <motion.rect key={`${col}-${row}`} x={x} y={y} width={GRID.cell} height={GRID.cell} rx="1.8" fill={checked ? "#0a0f0d" : "#e6f8c4"} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: T.cells + i * 0.065, type: "spring", stiffness: 420, damping: 18 }} style={{ transformOrigin: at(x + GRID.cell / 2, y + GRID.cell / 2) }} />
             );
           })}
           {AGENT_CELLS.map((c, i) => {
