@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { animate, motion, useMotionTemplate, useMotionValue } from "motion/react";
+import { animate, motion, useMotionTemplate, useMotionValue, useTransform } from "motion/react";
 import { AGENT_CELLS, APP_NAME, CAL, CHECK_CELL, CLOCK, CalendarBody, CellMark, GRID, cellPos, checkPath } from "./Logo";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -22,6 +22,17 @@ export function CircleSplash({ onDone }: { onDone: () => void }) {
   const cy = useMotionValue(50);
   const mask = useMotionTemplate`radial-gradient(circle at ${cx}px ${cy}px, transparent ${radius}px, #000 calc(${radius}px + 1px))`;
   const [opening, setOpening] = useState(false);
+  // The clock face grows with the opening: its lime rim frames the hole and its hand keeps sweeping.
+  const RIM = 14;
+  const rimLeft = useTransform(() => cx.get() - radius.get() - RIM);
+  const rimTop = useTransform(() => cy.get() - radius.get() - RIM);
+  const rimSize = useTransform(() => 2 * (radius.get() + RIM));
+  const handLength = useTransform(() => radius.get() * 0.78);
+  const handAngle = useMotionValue(0);
+  const handTop = useTransform(() => cy.get() - handLength.get());
+  const shortLength = useTransform(() => radius.get() * 0.45);
+  const shortTop = useTransform(() => cy.get() - shortLength.get());
+  const shortAngle = useTransform(() => 120 + handAngle.get() / 12);
 
   useEffect(() => {
     cx.set(window.innerWidth / 2);
@@ -36,19 +47,32 @@ export function CircleSplash({ onDone }: { onDone: () => void }) {
       document.documentElement.classList.add("splash-stagger");
       document.documentElement.classList.remove("splash-hold");
       const far = Math.hypot(Math.max(cx.get(), window.innerWidth - cx.get()), Math.max(cy.get(), window.innerHeight - cy.get())) + 20;
-      animate(radius, far, { duration: 1.2, ease: [0.65, 0, 0.35, 1] }).then(onDone);
+      const startRadius = ((CLOCK.r - 2.2) / VIEW.size) * (r?.width ?? PX);
+      radius.set(startRadius);
+      animate(handAngle, 360, { duration: 1.5, ease: [0.45, 0, 0.2, 1] });
+      animate(radius, far, { duration: 1.5, ease: [0.7, 0, 0.3, 1] }).then(onDone);
     }, T.reveal * 1000);
     return () => clearTimeout(start);
-  }, [cx, cy, radius, onDone]);
+  }, [cx, cy, radius, handAngle, onDone]);
 
   const cells: Array<{ col: number; row: number }> = [];
   for (let row = 0; row < GRID.rows; row++) for (let col = 0; col < GRID.cols; col++) cells.push({ col, row });
   const at = (x: number, y: number) => `${x}px ${y}px`;
 
   return (
+    <>
+    <div className="clock-layer" aria-hidden="true">
+      {opening && (
+        <>
+          <motion.span className="clock-rim" style={{ left: rimLeft, top: rimTop, width: rimSize, height: rimSize, borderWidth: RIM }} />
+          <motion.span className="clock-hand" style={{ left: cx, top: handTop, height: handLength, rotate: handAngle }} />
+          <motion.span className="clock-hand clock-hand-short" style={{ left: cx, top: shortTop, height: shortLength, rotate: shortAngle }} />
+        </>
+      )}
+    </div>
     <motion.div className="splash" aria-hidden="true" onClick={onDone} style={{ WebkitMaskImage: mask, maskImage: mask }}>
       <div className="splash-bg" />
-      <motion.div className="intro-stage splash-center" animate={opening ? { scale: 1.6, opacity: 0 } : { scale: 1, opacity: 1 }} transition={{ duration: opening ? 0.8 : 0 }}>
+      <motion.div className="intro-stage splash-center" animate={opening ? { opacity: 0 } : { opacity: 1 }} transition={{ duration: opening ? 0.35 : 0 }}>
         <svg ref={svgRef} viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.size} ${VIEW.size}`} className="intro-svg" width={PX} height={PX}>
           {[CAL.y, CAL.y + CAL.header, CAL.y + CAL.h].map((v, i) => (
             <motion.line key={`h${v}`} x1={VIEW.x} x2={VIEW.x + VIEW.size} y1={v} y2={v} className="guide" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: T.guides + 0.08 * i, duration: 0.8, ease: EASE }} />
@@ -99,5 +123,6 @@ export function CircleSplash({ onDone }: { onDone: () => void }) {
         </motion.div>
       </motion.div>
     </motion.div>
+    </>
   );
 }
