@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { Hero } from "@/components/Hero";
-import { IntroLift } from "@/components/Intro";
+import { Intro } from "@/components/Intro";
 import { Story } from "@/components/Story";
 import { Footer, Header } from "@/components/Shell";
 
-/** Landing page: intro (balloons lift the app into view), hero, how it works, call to action. */
+/** Landing page: intro animation, hero, how it works, call to action. */
 export default function Home() {
   return (
-    <IntroLift>
+    <>
+      <Intro />
       <Header />
       <main id="main">
         <Hero />
@@ -22,6 +23,6 @@ export default function Home() {
         </section>
       </main>
       <Footer />
-    </IntroLift>
+    </>
   );
 }

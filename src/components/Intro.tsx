@@ -1,94 +1,23 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { APP_NAME, BALLOONS, Balloon, HOUSE, KNOT, WindowAgents } from "./Logo";
+import { AGENT_CELLS, APP_NAME, CAL, CHECK_CELL, CLOCK, CalendarBody, CellMark, GRID, cellPos, checkPath } from "./Logo";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 const SEEN_KEY = "occasio-intro-seen";
-const { window: W } = HOUSE;
-
-type Phase = "off" | "build" | "lift";
-
-/** House build-up: blueprint, sketch, fill, lit window with the agents, balloons, name. */
-function HouseScene({ lifting }: { lifting: boolean }) {
-  return (
-    <motion.div className="intro-stage" animate={lifting ? { opacity: 0, scale: 0.9, y: -30 } : { opacity: 1 }} transition={{ duration: 0.6 }}>
-      <svg viewBox="-8 -30 80 98" className="intro-svg" width="260" height="318">
-        {[7, 30, 58].map((v, i) => (
-          <motion.line key={`h${v}`} x1="-8" x2="72" y1={v} y2={v} className="guide" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.05 * i, duration: 0.6, ease: EASE }} />
-        ))}
-        {[6, 32, 58].map((v, i) => (
-          <motion.line key={`v${v}`} y1="-8" y2="72" x1={v} x2={v} className="guide" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.12 + 0.05 * i, duration: 0.6, ease: EASE }} />
-        ))}
-        <motion.path d={HOUSE.roof} className="outline" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.45, duration: 0.7, ease: EASE }} />
-        <motion.path d={HOUSE.body} className="outline" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.65, duration: 0.7, ease: EASE }} />
-        {[[6, 30], [32, 7], [58, 30], [13, 58], [51, 58]].map(([x, y], i) => (
-          <motion.rect key={i} x={x! - 1.4} y={y! - 1.4} width="2.8" height="2.8" className="handle" initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1, 1], opacity: [0, 1, 0] }} transition={{ delay: 0.6 + i * 0.07, duration: 1.1, times: [0, 0.3, 1] }} />
-        ))}
-        <motion.path d={HOUSE.roof} fill="#c6f36b" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.35, duration: 0.3 }} />
-        <motion.path d={HOUSE.body} fill="#c6f36b" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.35, duration: 0.3 }} />
-        <motion.rect x={W.x} y={W.y} width={W.w} height={W.h} rx="2.5" fill="#0a0f0d" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.45, duration: 0.2 }} />
-        <motion.rect x={W.x} y={W.y} width={W.w} height={W.h} rx="2.5" fill="#fff6cf" initial={{ opacity: 0 }} animate={{ opacity: [0, 0.22, 0.12] }} transition={{ delay: 1.7, duration: 0.8 }} />
-        <motion.g initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.75, type: "spring", stiffness: 300, damping: 14 }}>
-          <WindowAgents />
-        </motion.g>
-        {/* balloons inflate from the roof peak and bob */}
-        {BALLOONS.map((b, i) => (
-          <motion.g
-            key={b.color}
-            initial={{ opacity: 0, x: KNOT.x - b.cx, y: KNOT.y - b.cy, scale: 0.2 }}
-            animate={{ opacity: lifting ? 0 : 1, x: 0, y: [0, -1.5, 0], scale: 1 }}
-            transition={{
-              opacity: { delay: lifting ? 0 : 1.55 + i * 0.12, duration: 0.3 },
-              x: { type: "spring", stiffness: 120, damping: 10, delay: 1.55 + i * 0.12 },
-              y: { duration: 2.2, repeat: Infinity, ease: "easeInOut", delay: 1.55 + i * 0.12 },
-              scale: { type: "spring", stiffness: 200, damping: 12, delay: 1.55 + i * 0.12 },
-            }}
-            style={{ transformOrigin: `${b.cx}px ${b.cy + 7}px` }}
-          >
-            <motion.path d={`M${b.cx} ${b.cy + 7.6} Q${(b.cx + KNOT.x) / 2} ${KNOT.y - 4} ${KNOT.x} ${KNOT.y}`} stroke="#d5ddd7" strokeWidth="0.6" fill="none" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 1.7 + i * 0.12, duration: 0.4 }} />
-            <Balloon cx={b.cx} cy={b.cy} color={b.color} />
-          </motion.g>
-        ))}
-        {[[4, -14, "#c6f36b"], [60, -20, "#9b8cff"], [10, -26, "#ffbe55"], [56, -4, "#ff6b6b"], [-2, 2, "#ffbe55"], [66, 6, "#c6f36b"]].map(([x, y, c], i) => (
-          <motion.circle key={i} cx={x as number} cy={y as number} r="1.1" fill={c as string} initial={{ opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1.9 + i * 0.06, type: "spring", stiffness: 400, damping: 10 }} />
-        ))}
-      </svg>
-      <motion.div className="intro-word" initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 2.05, duration: 0.6, ease: EASE }}>
-        {APP_NAME}
-      </motion.div>
-      <motion.div className="intro-tag" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.3 }}>
-        your event, planned and checked
-      </motion.div>
-    </motion.div>
-  );
-}
-
-/** Balloons that hang above the rising page and lift it into view, then float away. */
-function LiftBalloons({ released }: { released: boolean }) {
-  return (
-    <motion.div className="lift-balloons" aria-hidden="true" animate={released ? { y: -window.innerHeight, opacity: 0 } : { y: 0, opacity: 1 }} transition={released ? { duration: 1.8, ease: [0.4, 0, 0.9, 0.6] } : { duration: 0 }}>
-      <svg viewBox="0 -30 64 64" width="300" height="300">
-        {BALLOONS.map((b, i) => (
-          <motion.g key={b.color} animate={{ y: [0, -2, 0], rotate: [0, b.tilt / 3, 0] }} transition={{ duration: 1.6 + i * 0.3, repeat: Infinity, ease: "easeInOut" }} style={{ transformOrigin: `${b.cx}px ${b.cy + 7}px` }}>
-            <path d={`M${b.cx} ${b.cy + 7.6} Q${(b.cx + 32) / 2} 20 32 34`} stroke="#d5ddd7" strokeWidth="0.6" fill="none" />
-            <Balloon cx={b.cx} cy={b.cy} color={b.color} />
-          </motion.g>
-        ))}
-      </svg>
-    </motion.div>
-  );
-}
+const VIEW = { x: -6, y: -6, size: 76 };
+const PX = 280;
+const toPx = (v: number, origin: number) => ((v - origin) / VIEW.size) * PX;
 
 /**
- * Opening sequence: the house is built, then its three balloons float up and
- * pull the web app up from below the screen; once it lands they let go and drift away.
+ * Opening sequence: binder rings drop, the planner page is drawn, the days fill in,
+ * the three agents mark their days, a day gets checked and the clock sweeps.
+ * Then the camera zooms into the checked day, which opens up into the app.
  * Plays once per session; click or any key skips; skipped for reduced motion.
  */
-export function IntroLift({ children }: { children: ReactNode }) {
+export function Intro() {
   const reduce = useReducedMotion();
-  const [phase, setPhase] = useState<Phase>("off");
-  const [released, setReleased] = useState(false);
+  const [phase, setPhase] = useState<"off" | "build" | "zoom">("off");
 
   useEffect(() => {
     let seen = false;
@@ -99,12 +28,7 @@ export function IntroLift({ children }: { children: ReactNode }) {
       // storage unavailable: just play it
     }
     if (reduce || seen) return;
-    const timers = [
-      setTimeout(() => setPhase("build"), 0),
-      setTimeout(() => setPhase("lift"), 3100),
-      setTimeout(() => setReleased(true), 6500),
-      setTimeout(() => setPhase("off"), 8300),
-    ];
+    const timers = [setTimeout(() => setPhase("build"), 0), setTimeout(() => setPhase("zoom"), 3300), setTimeout(() => setPhase("off"), 4700)];
     const skip = () => {
       timers.forEach(clearTimeout);
       setPhase("off");
@@ -116,29 +40,87 @@ export function IntroLift({ children }: { children: ReactNode }) {
     };
   }, [reduce]);
 
-  const skip = () => setPhase("off");
-  const hidden = phase === "build";
-  const lifting = phase === "lift";
+  const zooming = phase === "zoom";
+  const target = cellPos(CHECK_CELL.col, CHECK_CELL.row);
+  const origin = `${toPx(target.x + GRID.cell / 2, VIEW.x)}px ${toPx(target.y + GRID.cell / 2, VIEW.y)}px`;
+  const cells: Array<{ col: number; row: number }> = [];
+  for (let row = 0; row < GRID.rows; row++) for (let col = 0; col < GRID.cols; col++) cells.push({ col, row });
 
   return (
-    <>
-      <AnimatePresence>
-        {phase === "build" && (
-          <motion.div key="intro" className="intro" onClick={skip} exit={{ opacity: 0 }} transition={{ duration: 0.7 }} aria-hidden="true">
-            <HouseScene lifting={false} />
+    <AnimatePresence>
+      {phase !== "off" && (
+        <motion.div className="intro" onClick={() => setPhase("off")} exit={{ opacity: 0 }} transition={{ duration: 0.4 }} aria-hidden="true">
+          <motion.div
+            className="intro-stage"
+            animate={zooming ? { scale: 60 } : { scale: 1 }}
+            transition={zooming ? { duration: 1.2, ease: [0.65, 0, 0.35, 1] } : { duration: 0 }}
+            style={{ transformOrigin: origin }}
+          >
+            <svg viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.size} ${VIEW.size}`} className="intro-svg" width={PX} height={PX}>
+              {/* blueprint guides */}
+              {[CAL.y, CAL.y + CAL.header, CAL.y + CAL.h].map((v, i) => (
+                <motion.line key={`h${v}`} x1={VIEW.x} x2={VIEW.x + VIEW.size} y1={v} y2={v} className="guide" initial={{ pathLength: 0 }} animate={{ pathLength: 1, opacity: zooming ? 0 : 1 }} transition={{ delay: 0.05 * i, duration: 0.6, ease: EASE }} />
+              ))}
+              {[CAL.x, CAL.x + CAL.w].map((v, i) => (
+                <motion.line key={`v${v}`} y1={VIEW.y} y2={VIEW.y + VIEW.size} x1={v} x2={v} className="guide" initial={{ pathLength: 0 }} animate={{ pathLength: 1, opacity: zooming ? 0 : 1 }} transition={{ delay: 0.15 + 0.05 * i, duration: 0.6, ease: EASE }} />
+              ))}
+              {/* the page outline is drawn, then filled */}
+              <motion.rect x={CAL.x} y={CAL.y} width={CAL.w} height={CAL.h} rx="7" className="outline" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.35, duration: 0.8, ease: EASE }} />
+              <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1, duration: 0.3 }}>
+                <CalendarBody />
+              </motion.g>
+              {/* days fill in one by one */}
+              {cells.map(({ col, row }, i) => {
+                const { x, y } = cellPos(col, row);
+                const checked = col === CHECK_CELL.col && row === CHECK_CELL.row;
+                return (
+                  <motion.rect
+                    key={`${col}-${row}`}
+                    x={x}
+                    y={y}
+                    width={GRID.cell}
+                    height={GRID.cell}
+                    rx="1.8"
+                    fill={checked ? "#0a0f0d" : "#e6f8c4"}
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ delay: 1.15 + i * 0.045, type: "spring", stiffness: 420, damping: 18 }}
+                    style={{ transformOrigin: `${x + GRID.cell / 2}px ${y + GRID.cell / 2}px` }}
+                  />
+                );
+              })}
+              {/* the three agents mark their days */}
+              {AGENT_CELLS.map((c, i) => (
+                <motion.g key={c.color} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.8 + i * 0.15, type: "spring", stiffness: 380, damping: 11 }} style={{ transformOrigin: `${cellPos(c.col, c.row).x + GRID.cell / 2}px ${cellPos(c.col, c.row).y + GRID.cell / 2}px` }}>
+                  <CellMark {...c} />
+                </motion.g>
+              ))}
+              {/* one day gets checked */}
+              <motion.path d={checkPath()} fill="none" stroke="#c6f36b" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ delay: 2.35, duration: 0.35, opacity: { delay: 2.35, duration: 0.05 } }} />
+              {/* binder rings drop in */}
+              {[20, 44].map((rx, i) => (
+                <motion.rect key={rx} x={rx - 2} y={CAL.y - 5} width="4" height="10" rx="2" fill="#eef3ee" stroke="#0a0f0d" strokeWidth="1.2" initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 1.05 + i * 0.1, type: "spring", stiffness: 300, damping: 12 }} />
+              ))}
+              {/* the clock pops in and its hand sweeps */}
+              <motion.g initial={{ scale: 0 }} animate={{ scale: zooming ? 0 : 1 }} transition={{ delay: zooming ? 0 : 2.5, type: "spring", stiffness: 300, damping: 14 }} style={{ transformOrigin: `${CLOCK.cx}px ${CLOCK.cy}px` }}>
+                <circle cx={CLOCK.cx} cy={CLOCK.cy} r={CLOCK.r + 2} fill="#0a0f0d" />
+                <circle cx={CLOCK.cx} cy={CLOCK.cy} r={CLOCK.r} fill="#c6f36b" />
+                <circle cx={CLOCK.cx} cy={CLOCK.cy} r={CLOCK.r - 2.2} fill="#0a0f0d" />
+                <motion.line x1={CLOCK.cx} y1={CLOCK.cy} x2={CLOCK.cx} y2={CLOCK.cy - 5.5} stroke="#c6f36b" strokeWidth="1.6" strokeLinecap="round" initial={{ rotate: -270 }} animate={{ rotate: 0 }} transition={{ delay: 2.6, duration: 0.9, ease: EASE }} style={{ transformOrigin: `${CLOCK.cx}px ${CLOCK.cy}px` }} />
+                <line x1={CLOCK.cx} y1={CLOCK.cy} x2={CLOCK.cx + 4} y2={CLOCK.cy + 2.4} stroke="#ff6b6b" strokeWidth="1.2" strokeLinecap="round" />
+                <circle cx={CLOCK.cx} cy={CLOCK.cy} r="1.1" fill="#c6f36b" />
+              </motion.g>
+            </svg>
+            <motion.div className="intro-word" initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: zooming ? 0 : 1 }} transition={{ delay: zooming ? 0 : 2.4, duration: zooming ? 0.2 : 0.6, ease: EASE }}>
+              {APP_NAME}
+            </motion.div>
+            <motion.div className="intro-tag" initial={{ opacity: 0 }} animate={{ opacity: zooming ? 0 : 1 }} transition={{ delay: zooming ? 0 : 2.7 }}>
+              your event, planned and checked
+            </motion.div>
           </motion.div>
-        )}
-      </AnimatePresence>
-      <motion.div
-        className="lift-page"
-        initial={false}
-        animate={{ y: hidden ? "105vh" : 0 }}
-        transition={lifting ? { duration: 3.4, ease: [0.45, 0, 0.15, 1], delay: 0.2 } : { duration: 0 }}
-        onClick={lifting ? skip : undefined}
-      >
-        {lifting && <LiftBalloons released={released} />}
-        {children}
-      </motion.div>
-    </>
+          <motion.div className="intro-flash" initial={{ opacity: 0 }} animate={{ opacity: zooming ? 1 : 0 }} transition={{ delay: zooming ? 0.85 : 0, duration: 0.35 }} />
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

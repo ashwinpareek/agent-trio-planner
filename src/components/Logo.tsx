@@ -1,61 +1,92 @@
 /**
- * Occasio mark: a lime venue (house) whose lit window holds the three agents:
- * violet circle = Mastermind, amber square = Workhorse, red triangle = Devil's Advocate.
- * The intro animation pushes the camera through this window into the app.
+ * Occasio mark: a lime planner page with binder rings. Three days are marked by the
+ * agents (violet circle = Mastermind, amber square = Workhorse, red triangle = Devil's
+ * Advocate), one day is checked, and a clock badge stands for the schedule.
  */
 export const APP_NAME = "Occasio";
 
-export const HOUSE = {
-  roof: "M6 30 L32 7 L58 30 Z",
-  body: "M13 28 H51 V56 Q51 58 49 58 H15 Q13 58 13 56 Z",
-  window: { x: 21, y: 33, w: 22, h: 18 },
-  /** centre of the window, used as the zoom origin */
-  focus: { x: 32, y: 42 },
-};
+export const CAL = { x: 6, y: 10, w: 52, h: 46, header: 12 };
+export const GRID = { cols: 4, rows: 3, x: 10, y: 26, cell: 8, gap: 2.6 };
+/** The checked day: the intro zooms into this cell. */
+export const CHECK_CELL = { col: 1, row: 1 };
+export const CLOCK = { cx: 50, cy: 50, r: 11 };
 
-/** Three balloons tied to the roof peak, one per agent colour. */
-export const BALLOONS = [
-  { cx: 20, cy: -10, color: "#9b8cff", tilt: -8 },
-  { cx: 32, cy: -17, color: "#ffbe55", tilt: 0 },
-  { cx: 44, cy: -10, color: "#ff6b6b", tilt: 8 },
+export const cellPos = (col: number, row: number) => ({
+  x: GRID.x + col * (GRID.cell + GRID.gap),
+  y: GRID.y + row * (GRID.cell + GRID.gap),
+});
+
+export const AGENT_CELLS: Array<{ col: number; row: number; color: string; shape: "circle" | "square" | "triangle" }> = [
+  { col: 0, row: 0, color: "#9b8cff", shape: "circle" },
+  { col: 2, row: 0, color: "#ffbe55", shape: "square" },
+  { col: 3, row: 1, color: "#ff6b6b", shape: "triangle" },
 ];
-export const KNOT = { x: 32, y: 7 };
-export const MARK_VIEWBOX = "-4 -27 72 88";
 
-export function Balloon({ cx, cy, color }: { cx: number; cy: number; color: string }) {
+export function CellMark({ col, row, color, shape }: (typeof AGENT_CELLS)[number]) {
+  const { x, y } = cellPos(col, row);
+  const c = GRID.cell / 2;
+  if (shape === "circle") return <circle cx={x + c} cy={y + c} r="2.6" fill={color} />;
+  if (shape === "square") return <rect x={x + c - 2.4} y={y + c - 2.4} width="4.8" height="4.8" rx="0.8" fill={color} />;
+  return <path d={`M${x + c} ${y + c - 2.8} L${x + c + 3} ${y + c + 2.4} H${x + c - 3} Z`} fill={color} />;
+}
+
+export function checkPath(): string {
+  const { x, y } = cellPos(CHECK_CELL.col, CHECK_CELL.row);
+  return `M${x + 1.8} ${y + 4.3} L${x + 3.5} ${y + 6.1} L${x + 6.4} ${y + 2.3}`;
+}
+
+export function Clock({ handAngle = 0 }: { handAngle?: number }) {
+  const { cx, cy, r } = CLOCK;
   return (
     <g>
-      <ellipse cx={cx} cy={cy} rx="6" ry="7.2" fill={color} />
-      <path d={`M${cx - 1.4} ${cy + 7.6} L${cx} ${cy + 6.6} L${cx + 1.4} ${cy + 7.6} Z`} fill={color} />
-      <ellipse cx={cx - 2} cy={cy - 2.5} rx="1.4" ry="2.2" fill="#fff" opacity="0.35" />
+      <circle cx={cx} cy={cy} r={r + 2} fill="#0a0f0d" />
+      <circle cx={cx} cy={cy} r={r} fill="#c6f36b" />
+      <circle cx={cx} cy={cy} r={r - 2.2} fill="#0a0f0d" />
+      <g style={{ transform: `rotate(${handAngle}deg)`, transformOrigin: `${cx}px ${cy}px` }}>
+        <line x1={cx} y1={cy} x2={cx} y2={cy - 5.5} stroke="#c6f36b" strokeWidth="1.6" strokeLinecap="round" />
+      </g>
+      <line x1={cx} y1={cy} x2={cx + 4} y2={cy + 2.4} stroke="#ff6b6b" strokeWidth="1.2" strokeLinecap="round" />
+      <circle cx={cx} cy={cy} r="1.1" fill="#c6f36b" />
     </g>
   );
 }
 
-export function WindowAgents() {
+export function CalendarBody() {
+  const { x, y, w, h, header } = CAL;
   return (
     <>
-      <circle cx="27" cy="38.5" r="3.2" fill="#9b8cff" />
-      <rect x="34" y="35.5" width="6" height="6" rx="1" fill="#ffbe55" />
-      <path d="M32 42.5 L36 49 H28 Z" fill="#ff6b6b" />
+      <rect x={x} y={y} width={w} height={h} rx="7" fill="#c6f36b" />
+      <rect x={x} y={y + header} width={w} height={h - header} rx="0" fill="#a9d65a" />
+      <rect x={x} y={y + h - 7} width={w} height="7" rx="7" fill="#a9d65a" />
+      {[20, 44].map((rx) => (
+        <rect key={rx} x={rx - 2} y={y - 5} width="4" height="10" rx="2" fill="#eef3ee" stroke="#0a0f0d" strokeWidth="1.2" />
+      ))}
     </>
   );
 }
 
+export function Cells() {
+  const cells = [];
+  for (let row = 0; row < GRID.rows; row++) {
+    for (let col = 0; col < GRID.cols; col++) {
+      const { x, y } = cellPos(col, row);
+      const checked = col === CHECK_CELL.col && row === CHECK_CELL.row;
+      cells.push(<rect key={`${col}-${row}`} x={x} y={y} width={GRID.cell} height={GRID.cell} rx="1.8" fill={checked ? "#0a0f0d" : "#e6f8c4"} />);
+    }
+  }
+  return <>{cells}</>;
+}
+
 export function LogoMark({ size = 30 }: { size?: number }) {
-  const { window: w } = HOUSE;
   return (
-    <svg width={size} height={size} viewBox={MARK_VIEWBOX} aria-hidden="true" className="logo-mark">
-      {BALLOONS.map((b) => (
-        <path key={b.color} d={`M${b.cx} ${b.cy + 7.6} Q${(b.cx + KNOT.x) / 2} ${KNOT.y - 4} ${KNOT.x} ${KNOT.y}`} stroke="#d5ddd7" strokeWidth="0.9" fill="none" />
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="logo-mark">
+      <CalendarBody />
+      <Cells />
+      {AGENT_CELLS.map((c) => (
+        <CellMark key={c.color} {...c} />
       ))}
-      {BALLOONS.map((b) => (
-        <Balloon key={b.color} {...b} />
-      ))}
-      <path d={HOUSE.roof} fill="#c6f36b" />
-      <path d={HOUSE.body} fill="#c6f36b" />
-      <rect x={w.x} y={w.y} width={w.w} height={w.h} rx="2.5" fill="#0a0f0d" />
-      <WindowAgents />
+      <path d={checkPath()} fill="none" stroke="#c6f36b" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <Clock handAngle={0} />
     </svg>
   );
 }
