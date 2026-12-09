@@ -54,6 +54,8 @@ User input ──► zod validation ──► Mastermind (Gemini) ──► step
 
 - **Live agent view:** `/api/plan` streams NDJSON events, so the UI shows each agent thinking, the team chat and every review round as it happens.
 - **Logical decisions based on user context:** budget splits, essentials and checks change with event type (a fest needs security and sound; a birthday needs decor), guest count (food per head), hours (slots must fit) and days left (tasks that need more lead time than remains are flagged and compressed as URGENT).
+- **Verification report + stress test:** every result shows 8 computed checks (budget, clashes, event hours, contingency, food per guest, lead time, AI review ran, open blockers). One click re-checks the same plan if the budget drops 20%, guests rise 25% or the event gets an hour shorter.
+- **Visible fixes:** each sent-back round in the Review trail lists exactly what Workhorse changed ("Budget: Decor ₹8,000 → ₹5,000", "Checklist: added first-aid desk"). If a safety or permission blocker is still open after 3 rounds, the plan is marked **Needs attention**, never approved.
 - **What-if budget editor:** change any budget line in the result and Devil's Advocate's code checks re-run instantly in the browser (over budget, contingency, food per guest), with no extra AI call.
 - **Split the cost with a UPI QR:** enter how many co-organisers share the budget and your UPI ID; Occasio shows each person's share and a scannable `upi://pay` QR for GPay, PhonePe or Paytm. A second QR opens the shared plan for volunteers at the venue.
 - **Add to calendar:** one click exports every schedule slot and every checklist deadline as an `.ics` file for Google Calendar, Apple Calendar or Outlook.
@@ -76,7 +78,7 @@ User input ──► zod validation ──► Mastermind (Gemini) ──► step
 | **Code quality** | TypeScript strict mode with `noUncheckedIndexedAccess`; one Zod schema per boundary; agents behind a `TrioAgents` interface (Gemini and offline implementations); small pure modules; ESLint (Next core-web-vitals + TS) clean |
 | **Security** | Gemini key is server-only (`GEMINI_API_KEY`, never sent to the browser); all input validated with Zod (enums, ranges, regex, length caps, markup stripped); 8 KB body limit; per-IP rate limiting; user notes fenced as *data* in prompts against prompt injection; model output re-validated with Zod; strict security headers + CSP; write-once Firestore rules; no secrets in the repo (`.env.example` only) |
 | **Efficiency** | One request streams all progress (no polling); 10-minute LRU cache for identical requests saves Gemini calls; arithmetic done in code, not tokens; Devil's Advocate told what code already found so it doesn't repeat work; loop stops as soon as there are no blockers; Analytics loaded lazily |
-| **Testing** | **88 Vitest tests** across 11 suites: rule checks, repairs, orchestrator loop (reject → fix → approve, repair fallback, failing agents), Gemini client (mocked SDK, schema, retry), API route (stream, cache, validation, rate limit), components (form, agents, results, keyboard tabs, checklist) |
+| **Testing** | **98 Vitest tests** across 13 suites: rule checks, repairs, orchestrator loop (reject → fix → approve, repair fallback, failing agents), Gemini client (mocked SDK, schema, retry), API route (stream, cache, validation, rate limit), components (form, agents, results, keyboard tabs, checklist) |
 | **Accessibility** | Semantic landmarks and skip link; every input labelled, errors linked with `aria-describedby` + `aria-invalid`; ARIA tabs with arrow-key navigation; live regions for agent progress; visible focus rings; WCAG AA contrast; `prefers-reduced-motion` respected; print stylesheet |
 | **Problem statement alignment** | Inputs are exactly type, date, budget and guests (+ optional hours/venue/notes); exactly three named agents with the specified roles; Devil's Advocate really sends work back (visible in the Review trail); output is schedule + budget split + checklist |
 
@@ -84,6 +86,7 @@ User input ──► zod validation ──► Mastermind (Gemini) ──► step
 
 - Currency is INR and prices follow typical Indian market rates; amounts are whole rupees.
 - An event runs on a single day within the given start and end time.
+- Dates must exist (2027-02-31 is rejected); slots that do not fit the event hours are shortened proportionally, never dropped.
 - At least ₹80 per guest is needed for food to be realistic (configurable in `validators.ts`).
 - A 5–10% contingency is mandatory.
 - Plans are AI suggestions; vendors and prices must be confirmed by the organiser.
@@ -96,7 +99,7 @@ cd agent-trio-planner
 npm install
 cp .env.example .env.local   # add GEMINI_API_KEY (optional: Firebase web config)
 npm run dev                  # http://localhost:3000
-npm test                     # 88 tests
+npm test                     # 98 tests
 npm run lint && npm run typecheck
 ```
 
@@ -128,7 +131,7 @@ src/
     repair.ts              deterministic safety-net repairs
     types.ts               Zod schemas for input, plan and issues
   components/              PlannerForm, AgentStage, Results
-tests/                     88 Vitest tests
+tests/                     98 Vitest tests
 PROMPTS.md                 key prompts used to build the project and the agents
 ```
 

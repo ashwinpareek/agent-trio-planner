@@ -6,6 +6,7 @@
 import type { EventInput, Issue, Plan, ReviewRound, TrioEvent, TrioResult } from "../types";
 import { hasBlockers, runRuleChecks } from "../validators";
 import { repairPlan } from "../repair";
+import { diffPlans } from "../diff";
 import type { TrioAgents } from "./agents";
 
 export const MAX_ROUNDS = 3;
@@ -19,16 +20,16 @@ async function review(
   today: Date,
   emit: Emit,
   earlier: Issue[],
-): Promise<Issue[]> {
+): Promise<{ issues: Issue[]; aiReviewed: boolean }> {
   const ruleIssues = runRuleChecks(input, plan, today);
   emit({ type: "log", agent: "devil", message: `Code checks found ${ruleIssues.length} issue(s). Asking for a risk review…` });
-  let aiIssues: Issue[] = [];
   try {
-    aiIssues = await agents.devilReview(input, plan, ruleIssues, earlier);
+    const aiIssues = await agents.devilReview(input, plan, ruleIssues, earlier);
+    return { issues: [...ruleIssues, ...aiIssues], aiReviewed: true };
   } catch {
-    emit({ type: "log", agent: "devil", message: "AI risk review unavailable; relying on code checks." });
+    emit({ type: "log", agent: "devil", message: "AI risk review unavailable; this round used code checks only." });
+    return { issues: ruleIssues, aiReviewed: false };
   }
-  return [...ruleIssues, ...aiIssues];
 }
 
 export async function runTrio(
@@ -55,10 +56,11 @@ export async function runTrio(
 
   for (let round = 1; round <= MAX_ROUNDS; round++) {
     emit({ type: "status", agent: "devil", state: "thinking", message: `Reviewing draft ${round}…` });
-    issues = await review(agents, input, plan, today, emit, earlierAi);
+    const checked = await review(agents, input, plan, today, emit, earlierAi);
+    issues = checked.issues;
     earlierAi.push(...issues.filter((i) => i.source === "ai"));
     const approved = !hasBlockers(issues);
-    const record: ReviewRound = { round, issues, approved };
+    const record: ReviewRound = { round, issues, approved, aiReviewed: checked.aiReviewed, changes: [] };
     rounds.push(record);
     emit({ type: "review", round: record });
 
@@ -72,25 +74,30 @@ export async function runTrio(
 
     if (round === MAX_ROUNDS) {
       // Safety net: never hand the user a plan with broken arithmetic or clashes.
+      const before = plan;
       plan = repairPlan(plan, input, today);
-      // Final gate is the deterministic checks; AI blockers that survived 3 rounds become warnings.
-      const leftover = issues.filter((i) => i.source === "ai").map((i) => ({ ...i, severity: "warning" as const }));
-      issues = [...runRuleChecks(input, plan, today), ...leftover];
-      const final: ReviewRound = { round: round + 1, issues, approved: !hasBlockers(issues) };
+      record.changes = diffPlans(before, plan);
+      // Final gate: arithmetic and clashes are repaired by code; AI blockers that survived
+      // every round stay blockers, so the plan is marked "needs attention", never approved.
+      const unresolved = issues.filter((i) => i.source === "ai" && i.severity === "blocker");
+      issues = [...runRuleChecks(input, plan, today), ...unresolved];
+      const final: ReviewRound = { round: round + 1, issues, approved: !hasBlockers(issues), aiReviewed: false, changes: [] };
       rounds.push(final);
       emit({ type: "review", round: final });
       emit({ type: "log", agent: "devil", message: "Max rounds reached; applied deterministic repairs and re-checked." });
-      emit({ type: "status", agent: "devil", state: "done", message: final.approved ? "Approved after final repairs" : "Repaired; see remaining notes" });
+      emit({ type: "status", agent: "devil", state: "done", message: final.approved ? "Approved after final repairs" : `Needs attention: ${unresolved.length} unresolved risk(s)` });
       break;
     }
 
     emit({ type: "status", agent: "workhorse", state: "thinking", message: `Fixing ${issues.length} issue(s)…` });
+    const before = plan;
     try {
       plan = await agents.workhorse(input, breakdown, { previous: plan, issues }, workLog);
     } catch {
       plan = repairPlan(plan, input, today);
       emit({ type: "log", agent: "workhorse", message: "Fix request failed; applied deterministic repairs." });
     }
+    record.changes = diffPlans(before, plan);
     emit({ type: "status", agent: "workhorse", state: "done", message: `Revision ${round} submitted` });
   }
 

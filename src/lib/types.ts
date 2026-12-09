@@ -19,6 +19,13 @@ export const EVENT_TYPES = [
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Rejects impossible dates such as 2027-02-31 or 2027-13-10. */
+function isRealDate(iso: string): boolean {
+  const [y, m, d] = iso.split("-").map(Number);
+  const date = new Date(Date.UTC(y ?? 0, (m ?? 0) - 1, d ?? 0));
+  return date.getUTCFullYear() === y && date.getUTCMonth() + 1 === m && date.getUTCDate() === d;
+}
+
 /** Text fields are trimmed and stripped of angle brackets to block markup injection. */
 const safeText = (max: number) =>
   z
@@ -42,7 +49,10 @@ export const EventInputSchema = z
   .object({
     eventType: z.enum(EVENT_TYPES),
     eventName: safeText(80).optional().default(""),
-    date: z.string().regex(DATE_RE, "Use YYYY-MM-DD"),
+    date: z
+      .string()
+      .regex(DATE_RE, "Use YYYY-MM-DD")
+      .refine(isRealDate, "That date does not exist"),
     budget: z.number().int().min(1000, "Budget must be at least ₹1,000").max(100_000_000),
     guests: z.number().int().min(1).max(100_000),
     startTime: z.string().regex(TIME_RE).default("10:00"),
@@ -143,6 +153,10 @@ export interface ReviewRound {
   round: number;
   issues: Issue[];
   approved: boolean;
+  /** False when the Gemini risk review was unavailable and only code checks ran. */
+  aiReviewed: boolean;
+  /** What Workhorse changed in response to this round (empty when approved). */
+  changes: string[];
 }
 
 export interface TrioResult {

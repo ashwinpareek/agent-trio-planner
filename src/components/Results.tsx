@@ -8,6 +8,7 @@ import { firebaseEnabled, savePlan } from "@/lib/firebase";
 import { planToIcs } from "@/lib/ics";
 import { BUDGET_COLORS, BudgetPanel } from "./BudgetPanel";
 import { CollectPanel } from "./CollectPanel";
+import { Verification } from "./Verification";
 
 const TABS = ["Schedule", "Budget", "Checklist", "Review trail", "Collect"] as const;
 type Tab = (typeof TABS)[number];
@@ -150,6 +151,8 @@ export function Results({ result, shareable = true }: Props) {
         </div>
       </div>
 
+      <Verification result={result} />
+
       <div className="tabs" role="tablist" aria-label="Plan sections">
         {TABS.map((t) => (
           <button
@@ -258,11 +261,16 @@ export function Results({ result, shareable = true }: Props) {
               </p>
             )}
           </div>
-          {rounds.map((r) => (
+          {rounds.map((r, idx) => (
             <div className="round" key={r.round}>
               <div className="round-head">
-                <strong>Devil&apos;s Advocate · draft {r.round}</strong>
-                <span className={`stamp ${r.approved ? "stamp-approved" : "stamp-rejected"}`}>{r.approved ? "APPROVED" : "SENT BACK"}</span>
+                <strong>
+                  Devil&apos;s Advocate · draft {r.round}{" "}
+                  <span className="notice">{r.aiReviewed ? "· code checks + AI review" : "· code checks only"}</span>
+                </strong>
+                <span className={`stamp ${r.approved ? "stamp-approved" : "stamp-rejected"}`}>
+                  {r.approved ? "APPROVED" : idx === rounds.length - 1 ? "NEEDS ATTENTION" : "SENT BACK"}
+                </span>
               </div>
               {r.issues.length === 0 ? (
                 <p className="notice">No issues found.</p>
@@ -279,6 +287,16 @@ export function Results({ result, shareable = true }: Props) {
                     </li>
                   ))}
                 </ul>
+              )}
+              {r.changes.length > 0 && (
+                <div className="changes">
+                  <span className="mono">Workhorse changed</span>
+                  <ul>
+                    {r.changes.map((c) => (
+                      <li key={c}>{c}</li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </div>
           ))}

@@ -34,24 +34,27 @@ export function repairBudget(plan: Plan, budget: number): Plan["budget"] {
   return lines;
 }
 
-/** Sorts slots, keeps them in the event window and removes overlaps by shifting later slots. */
+/**
+ * Sorts slots and lays them end to end inside the event window. If they do not fit,
+ * every slot is shortened proportionally (minimum 10 minutes) instead of being dropped.
+ */
 export function repairSchedule(schedule: ScheduleItem[], input: EventInput): ScheduleItem[] {
   const windowStart = toMinutes(input.startTime);
   const windowEnd = toMinutes(input.endTime);
   const sorted = [...schedule].sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
-  const result: ScheduleItem[] = [];
+  if (sorted.length === 0) return [{ start: input.startTime, end: input.endTime, title: "Main event", owner: "Host", notes: "" }];
+  const durations = sorted.map((s) => Math.max(10, toMinutes(s.end) - toMinutes(s.start)));
+  const total = durations.reduce((a, b) => a + b, 0);
+  const scale = total > windowEnd - windowStart ? (windowEnd - windowStart) / total : 1;
   let cursor = windowStart;
-  for (const item of sorted) {
-    const duration = Math.max(15, toMinutes(item.end) - toMinutes(item.start));
-    const start = Math.max(cursor, toMinutes(item.start), windowStart);
-    if (start >= windowEnd) break;
-    const end = Math.min(start + duration, windowEnd);
-    result.push({ ...item, start: fromMinutes(start), end: fromMinutes(end) });
+  return sorted.map((item, i) => {
+    const isLast = i === sorted.length - 1;
+    const length = Math.max(10, Math.floor(durations[i]! * scale));
+    const start = Math.max(cursor, scale === 1 ? Math.min(toMinutes(item.start), windowEnd - length) : cursor);
+    const end = isLast && scale < 1 ? windowEnd : Math.min(start + length, windowEnd);
     cursor = end;
-  }
-  return result.length > 0
-    ? result
-    : [{ start: input.startTime, end: input.endTime, title: "Main event", owner: "Host", notes: "" }];
+    return { ...item, start: fromMinutes(start), end: fromMinutes(end), notes: scale < 1 && !item.notes ? "Shortened to fit the event hours" : item.notes };
+  });
 }
 
 export function repairChecklist(plan: Plan, input: EventInput, today: Date = new Date()): Plan["checklist"] {

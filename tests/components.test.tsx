@@ -18,8 +18,8 @@ const result: TrioResult = {
   },
   plan: goodPlan,
   rounds: [
-    { round: 1, approved: false, issues: [{ code: "BUDGET_OVER", severity: "blocker", area: "budget", message: "Over by ₹500", fix: "Trim decor", source: "rule" }] },
-    { round: 2, approved: true, issues: [] },
+    { round: 1, approved: false, issues: [{ code: "BUDGET_OVER", severity: "blocker", area: "budget", message: "Over by ₹500", fix: "Trim decor", source: "rule" }], aiReviewed: true, changes: ["Budget: Decor ₹5,000 → ₹4,500"] },
+    { round: 2, approved: true, issues: [], aiReviewed: true, changes: [] },
   ],
   remaining: [],
   mode: "gemini",
@@ -82,6 +82,7 @@ describe("Results", () => {
     expect(screen.getByText("SENT BACK")).toBeInTheDocument();
     expect(screen.getByText("APPROVED")).toBeInTheDocument();
     expect(screen.getByText("Fix: Trim decor")).toBeInTheDocument();
+    expect(screen.getByText("Budget: Decor ₹5,000 → ₹4,500")).toBeInTheDocument();
   });
 
   it("lets the user tick off checklist items", async () => {

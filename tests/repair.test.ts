@@ -34,9 +34,12 @@ describe("repair", () => {
     expect(fixed.every((s) => s.start >= input.startTime && s.end <= input.endTime)).toBe(true);
   });
 
-  it("falls back to one main slot when nothing fits", () => {
+  it("pulls a slot after the event hours back inside them", () => {
     const fixed = repairSchedule([{ start: "20:00", end: "21:00", title: "Night", owner: "x", notes: "" }], input);
-    expect(fixed).toEqual([{ start: "10:00", end: "16:00", title: "Main event", owner: "Host", notes: "" }]);
+    expect(fixed).toEqual([{ start: "15:00", end: "16:00", title: "Night", owner: "x", notes: "" }]);
+  });
+  it("falls back to one main slot when the schedule is empty", () => {
+    expect(repairSchedule([], input)).toEqual([{ start: "10:00", end: "16:00", title: "Main event", owner: "Host", notes: "" }]);
   });
 
   it("compresses tasks that need more time than is left", () => {

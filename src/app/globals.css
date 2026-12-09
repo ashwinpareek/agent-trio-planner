@@ -337,3 +337,19 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { background: 
 .qr { margin: 0; display: grid; justify-items: start; gap: 6px; }
 .qr img { border-radius: 12px; background: #fff; padding: 6px; }
 .qr a { word-break: break-all; }
+.verify { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 10px; }
+.verify-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.verify-head h3 { margin: 0; font-size: 1rem; }
+.verify-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 16px; }
+@media (max-width: 700px) { .verify-list { grid-template-columns: 1fr; } }
+.verify-item { display: grid; grid-template-columns: 44px 1fr auto; gap: 8px; align-items: center; font-size: 0.86rem; }
+.verify-badge { font-family: var(--mono); font-size: 0.66rem; font-weight: 700; text-align: center; padding: 2px 0; border-radius: 6px; }
+.verify-pass .verify-badge { background: var(--ok-soft); color: var(--ok); }
+.verify-warn .verify-badge { background: var(--warn-soft); color: var(--warn); }
+.verify-fail .verify-badge { background: var(--bad-soft); color: var(--bad); }
+.verify-detail { color: var(--muted); font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.stress { border-top: 1px dashed var(--line); padding-top: 10px; display: grid; gap: 8px; }
+.stress p { margin: 0; }
+.changes { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.changes ul { margin: 6px 0 0; padding-left: 18px; font-size: 0.86rem; color: var(--ok); }
