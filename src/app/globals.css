@@ -353,3 +353,5 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { background: 
 .stress p { margin: 0; }
 .changes { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
 .changes ul { margin: 6px 0 0; padding-left: 18px; font-size: 0.86rem; color: var(--ok); }
+.intro { overflow: hidden; }
+.intro-flash { position: absolute; inset: 0; background: var(--bg); pointer-events: none; }
