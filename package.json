@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@google/genai": "^3.8.0",
+    "@vercel/oidc": "^5.0.2",
     "firebase": "^13.4.0",
     "motion": "^15.0.2",
     "next": "^16.5.1",

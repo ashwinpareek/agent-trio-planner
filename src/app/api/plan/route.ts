@@ -7,7 +7,9 @@ import { NextResponse } from "next/server";
 import { EventInputSchema, type EventInput, type TrioEvent, type TrioResult } from "@/lib/types";
 import { daysUntil } from "@/lib/validators";
 import { createGeminiAgents, createOfflineAgents } from "@/lib/agents/agents";
-import { createGeminiClient } from "@/lib/agents/gemini";
+import { createGeminiClient, type LlmClient } from "@/lib/agents/gemini";
+import { createFailoverClient, createGatewayClient } from "@/lib/agents/gateway";
+import { getVercelOidcToken } from "@vercel/oidc";
 import { runTrio } from "@/lib/agents/orchestrator";
 import { TtlCache, cacheKey } from "@/lib/cache";
 import { RateLimiter, clientKey } from "@/lib/rateLimit";
@@ -19,6 +21,21 @@ export const maxDuration = 120;
 const MAX_BODY_BYTES = 8_192;
 const cache = new TtlCache<TrioResult>(100, 10 * 60_000);
 const limiter = new RateLimiter(6, 60_000);
+
+/**
+ * Gemini providers in priority order: direct Gemini API key, then Gemini via
+ * Vercel AI Gateway (OIDC auth, only when running on Vercel). Built once per instance.
+ */
+function buildLlm(): LlmClient | null {
+  const clients: LlmClient[] = [];
+  if (process.env.GEMINI_API_KEY) clients.push(createGeminiClient(process.env.GEMINI_API_KEY, process.env.GEMINI_MODEL || undefined));
+  if (process.env.VERCEL) clients.push(createGatewayClient(() => getVercelOidcToken()));
+  if (clients.length === 0) return null;
+  return createFailoverClient(clients, (index, error) =>
+    console.error(`[trio] LLM provider ${index} failed:`, error instanceof Error ? error.message.slice(0, 300) : "unknown"),
+  );
+}
+const llm = buildLlm();
 
 function jsonError(status: number, message: string, details?: unknown) {
   return NextResponse.json({ error: message, details }, { status });
@@ -62,20 +79,18 @@ export async function POST(request: Request) {
           return;
         }
 
-        const apiKey = process.env.GEMINI_API_KEY;
         let result: TrioResult;
-        if (apiKey) {
+        if (llm) {
           try {
-            const llm = createGeminiClient(apiKey, process.env.GEMINI_MODEL || undefined);
             result = await runTrio(input, createGeminiAgents(llm), emit);
           } catch (error) {
             // Server log only; never sent to the client.
-            console.error("[trio] Gemini run failed:", error instanceof Error ? error.message.slice(0, 500) : "unknown");
+            console.error("[trio] Gemini run failed:", error instanceof Error ? error.message.slice(0, 300) : "unknown");
             emit({ type: "log", agent: "mastermind", message: "Gemini is unavailable right now; switching to the offline planner." });
             result = await runTrio(input, createOfflineAgents(), emit);
           }
         } else {
-          emit({ type: "log", agent: "mastermind", message: "No Gemini key configured; running the offline planner." });
+          emit({ type: "log", agent: "mastermind", message: "No Gemini provider configured; running the offline planner." });
           result = await runTrio(input, createOfflineAgents(), emit);
         }
         cache.set(key, result);

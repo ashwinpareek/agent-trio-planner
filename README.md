@@ -53,7 +53,7 @@ User input ──► zod validation ──► Mastermind (Gemini) ──► step
 
 | Service | Use |
 |---|---|
-| **Gemini API** (`@google/genai`, `gemini-2.5-flash`) | All three agents, JSON-schema structured output generated from the Zod schemas |
+| **Gemini API** (`@google/genai`, `gemini-2.5-flash`) | All three agents, JSON-schema structured output generated from the Zod schemas. Provider failover: direct Gemini API key first, then the same Gemini model through Vercel AI Gateway (keyless OIDC auth), then the offline planner |
 | **Cloud Firestore** | Saves an approved plan and creates a shareable read-only link (`/plan/[id]`); write-once security rules in `firestore.rules` |
 | **Google Analytics for Firebase** | Anonymous events: `plan_generated`, `plan_shared` |
 | **Google Cloud Run** | Container deployment (`Dockerfile`, Next.js standalone output, `/api/health` probe) |
@@ -65,7 +65,7 @@ User input ──► zod validation ──► Mastermind (Gemini) ──► step
 | **Code quality** | TypeScript strict mode with `noUncheckedIndexedAccess`; one Zod schema per boundary; agents behind a `TrioAgents` interface (Gemini and offline implementations); small pure modules; ESLint (Next core-web-vitals + TS) clean |
 | **Security** | Gemini key is server-only (`GEMINI_API_KEY`, never sent to the browser); all input validated with Zod (enums, ranges, regex, length caps, markup stripped); 8 KB body limit; per-IP rate limiting; user notes fenced as *data* in prompts against prompt injection; model output re-validated with Zod; strict security headers + CSP; write-once Firestore rules; no secrets in the repo (`.env.example` only) |
 | **Efficiency** | One request streams all progress (no polling); 10-minute LRU cache for identical requests saves Gemini calls; arithmetic done in code, not tokens; Devil's Advocate told what code already found so it doesn't repeat work; loop stops as soon as there are no blockers; Analytics loaded lazily |
-| **Testing** | **74 Vitest tests** across 8 suites: rule checks, repairs, orchestrator loop (reject → fix → approve, repair fallback, failing agents), Gemini client (mocked SDK, schema, retry), API route (stream, cache, validation, rate limit), components (form, agents, results, keyboard tabs, checklist) |
+| **Testing** | **78 Vitest tests** across 9 suites: rule checks, repairs, orchestrator loop (reject → fix → approve, repair fallback, failing agents), Gemini client (mocked SDK, schema, retry), API route (stream, cache, validation, rate limit), components (form, agents, results, keyboard tabs, checklist) |
 | **Accessibility** | Semantic landmarks and skip link; every input labelled, errors linked with `aria-describedby` + `aria-invalid`; ARIA tabs with arrow-key navigation; live regions for agent progress; visible focus rings; WCAG AA contrast; `prefers-reduced-motion` respected; print stylesheet |
 | **Problem statement alignment** | Inputs are exactly type, date, budget and guests (+ optional hours/venue/notes); exactly three named agents with the specified roles; Devil's Advocate really sends work back (visible in the Review trail); output is schedule + budget split + checklist |
 
@@ -85,7 +85,7 @@ cd agent-trio-planner
 npm install
 cp .env.example .env.local   # add GEMINI_API_KEY (optional: Firebase web config)
 npm run dev                  # http://localhost:3000
-npm test                     # 74 tests
+npm test                     # 78 tests
 npm run lint && npm run typecheck
 ```
 
@@ -112,11 +112,12 @@ src/
     agents/agents.ts       Gemini + offline implementations of the trio
     agents/orchestrator.ts the review loop
     agents/gemini.ts       structured-output Gemini client with timeout and retry
+    agents/gateway.ts      Gemini via Vercel AI Gateway + provider failover
     validators.ts          Devil's Advocate code checks
     repair.ts              deterministic safety-net repairs
     types.ts               Zod schemas for input, plan and issues
   components/              PlannerForm, AgentStage, Results
-tests/                     74 Vitest tests
+tests/                     78 Vitest tests
 PROMPTS.md                 key prompts used to build the project and the agents
 ```
 
