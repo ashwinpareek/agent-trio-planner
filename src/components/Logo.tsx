@@ -56,13 +56,14 @@ function roundedRect(x: number, y: number, w: number, h: number, top: number, bo
   return `M${x + top} ${y} H${x + w - top} Q${x + w} ${y} ${x + w} ${y + top} V${y + h - bottom} Q${x + w} ${y + h} ${x + w - bottom} ${y + h} H${x + bottom} Q${x} ${y + h} ${x} ${y + h - bottom} V${y + top} Q${x} ${y} ${x + top} ${y} Z`;
 }
 
-export function CalendarBody() {
+export function CalendarBody({ rings = true }: { rings?: boolean }) {
   const { x, y, w, h, header } = CAL;
   return (
     <>
       <path d={roundedRect(x, y, w, h, 7, 7)} fill="#c6f36b" />
       <path d={roundedRect(x, y + header, w, h - header, 0, 7)} fill="#a9d65a" />
-      {[20, 44].map((rx) => (
+      {rings &&
+        [20, 44].map((rx) => (
         <rect key={rx} x={rx - 2} y={y - 5} width="4" height="10" rx="2" fill="#eef3ee" stroke="#0a0f0d" strokeWidth="1.2" />
       ))}
     </>
