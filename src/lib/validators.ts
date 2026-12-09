@@ -62,11 +62,23 @@ const CATEGORY_ALIASES: Record<string, string[]> = {
   av: ["av", "audio", "projector", "tech", "sound"],
 };
 
+/** Whole-word match, so "av" does not match "travel" and "decor" still matches "decoration". */
+function matchesAlias(text: string, alias: string): boolean {
+  return new RegExp(`\\b${alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i").test(text);
+}
+
+/** True when a budget line belongs to the given category (by name or note). */
+export function inCategory(line: { category: string; note?: string }, category: string): boolean {
+  const aliases = CATEGORY_ALIASES[category] ?? [category];
+  return aliases.some((alias) => matchesAlias(`${line.category} ${line.note ?? ""}`, alias));
+}
+
+/** Single definition of a contingency line, shared with repair.ts. */
+export const isContingency = (line: { category: string }): boolean =>
+  CATEGORY_ALIASES.contingency!.some((alias) => matchesAlias(line.category, alias));
+
 function hasCategory(plan: Plan, essential: string): boolean {
-  const aliases = CATEGORY_ALIASES[essential] ?? [essential];
-  return plan.budget.some((line) =>
-    aliases.some((alias) => `${line.category} ${line.note}`.toLowerCase().includes(alias)),
-  );
+  return plan.budget.some((line) => inCategory(line, essential));
 }
 
 function issue(
@@ -125,7 +137,7 @@ export function runRuleChecks(input: EventInput, plan: Plan, today: Date = new D
   }
 
   const contingency = plan.budget
-    .filter((l) => CATEGORY_ALIASES.contingency!.some((a) => l.category.toLowerCase().includes(a)))
+    .filter(isContingency)
     .reduce((s, l) => s + l.amount, 0);
   if (contingency > 0 && contingency < input.budget * 0.05) {
     issues.push(
@@ -140,7 +152,7 @@ export function runRuleChecks(input: EventInput, plan: Plan, today: Date = new D
   }
 
   const food = plan.budget
-    .filter((l) => CATEGORY_ALIASES.food!.some((a) => l.category.toLowerCase().includes(a)))
+    .filter((l) => CATEGORY_ALIASES.food!.some((a) => matchesAlias(l.category, a)))
     .reduce((s, l) => s + l.amount, 0);
   if (food > 0 && food / input.guests < MIN_FOOD_PER_GUEST) {
     issues.push(

@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Instrument_Serif, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
-const inter = Geist({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const sans = Space_Grotesk({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-serif", display: "swap" });
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Trio · AI Event Planner",
@@ -10,11 +12,11 @@ export const metadata: Metadata = {
     "Three AI agents (Mastermind, Workhorse and Devil's Advocate) plan your event: a checked schedule, budget split and checklist.",
 };
 
-export const viewport: Viewport = { themeColor: "#eef0f4", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#0a0f0d", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
       <body>
         <a href="#main" className="skip-link">
           Skip to planner

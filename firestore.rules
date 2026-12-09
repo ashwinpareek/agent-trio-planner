@@ -1,6 +1,7 @@
 rules_version = '2';
 // Plans are write-once, readable by anyone holding the random document id (share link).
-// No listing, updates or deletes from clients. Payload size and shape are validated.
+// No listing, updates or deletes from clients. Top-level shape is validated here and the plan itself
+// is re-validated with Zod when it is loaded.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /plans/{planId} {
@@ -9,7 +10,8 @@ service cloud.firestore {
       allow create: if request.resource.data.keys().hasOnly(['result', 'createdAt', 'v'])
         && request.resource.data.v == 1
         && request.resource.data.createdAt == request.time
-        && request.resource.data.result is map;
+        && request.resource.data.result is map
+        && request.resource.data.result.keys().hasOnly(['input', 'breakdown', 'plan', 'rounds', 'remaining', 'mode', 'durationMs']);
     }
     match /{document=**} {
       allow read, write: if false;

@@ -13,7 +13,7 @@ import {
   type Plan,
 } from "../types";
 import { daysUntil } from "../validators";
-import { repairPlan } from "../repair";
+import { fromMinutes, repairPlan } from "../repair";
 import type { LlmClient } from "./gemini";
 import {
   DEVIL_SYSTEM,
@@ -118,10 +118,10 @@ function offlineDraft(input: EventInput, today: Date): Plan {
     const s = cursor;
     // Round slot boundaries to 15 minutes so the run-of-show reads naturally.
     cursor = Math.min(end, Math.max(s + 15, Math.round((cursor + span * share) / 15) * 15));
-    return { start: fmt(s), end: fmt(cursor), title, owner, notes: "" };
+    return { start: fromMinutes(s), end: fromMinutes(cursor), title, owner, notes: "" };
   }).filter((slot) => slot.start < slot.end);
   const last = schedule.at(-1);
-  if (last) last.end = fmt(end);
+  if (last) last.end = fromMinutes(end);
 
   const checklist: Plan["checklist"] = [
     { task: "Confirm venue booking and permissions", owner: "Logistics lead", daysBefore: d(21), priority: "high" },
@@ -141,9 +141,6 @@ function offlineDraft(input: EventInput, today: Date): Plan {
   };
 }
 
-function fmt(total: number): string {
-  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-}
 
 export function createOfflineAgents(today: Date = new Date()): TrioAgents {
   return {

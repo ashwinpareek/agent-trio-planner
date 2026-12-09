@@ -5,11 +5,13 @@ import type { ChecklistItem, TrioResult } from "@/lib/types";
 import { budgetTotal } from "@/lib/validators";
 import { formatDate, inr, leadBucket, percent } from "@/lib/format";
 import { firebaseEnabled, savePlan } from "@/lib/firebase";
+import { planToIcs } from "@/lib/ics";
+import { BUDGET_COLORS, BudgetPanel } from "./BudgetPanel";
 
 const TABS = ["Schedule", "Budget", "Checklist", "Review trail"] as const;
 type Tab = (typeof TABS)[number];
 const slug = (t: Tab) => t.toLowerCase().replace(/\s+/g, "-");
-const COLORS = ["#5b45e0", "#22a06b", "#e8892b", "#2f80ed", "#c2416c", "#8a8fa3", "#0f9fa8", "#b7791f"];
+const COLORS = BUDGET_COLORS;
 
 interface Props {
   result: TrioResult;
@@ -41,6 +43,7 @@ export function Results({ result, shareable = true }: Props) {
   const [shareState, setShareState] = useState<string>("");
   const { plan, input, rounds } = result;
   const total = budgetTotal(plan);
+  const approved = rounds.at(-1)?.approved ?? false;
   const fixes = rounds.filter((r) => !r.approved).reduce((n, r) => n + r.issues.filter((i) => i.severity === "blocker").length, 0);
 
   const groups = useMemo(() => {
@@ -77,6 +80,17 @@ export function Results({ result, shareable = true }: Props) {
     }
   };
 
+  const downloadIcs = () => {
+    const blob = new Blob([planToIcs(result)], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${result.plan.title.replace(/[^\w-]+/g, "-").toLowerCase() || "event"}.ics`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setShareState("Calendar file downloaded: import it into Google Calendar to get every slot and task deadline.");
+  };
+
   const copyText = async () => {
     await navigator.clipboard?.writeText(planToText(result)).catch(() => undefined);
     setShareState("Plan copied as text.");
@@ -101,9 +115,15 @@ export function Results({ result, shareable = true }: Props) {
             {result.mode === "offline" ? " · offline planner" : " · planned by 3 Gemini agents"}
           </div>
         </div>
-        <span className="stamp stamp-approved" aria-label="Checked and approved by Devil's Advocate">
-          CHECKED ✓
-        </span>
+        {approved ? (
+          <span className="stamp stamp-approved" aria-label="Checked and approved by Devil's Advocate">
+            CHECKED ✓
+          </span>
+        ) : (
+          <span className="stamp stamp-rejected" aria-label="Repaired automatically; see the remaining notes">
+            REPAIRED · SEE NOTES
+          </span>
+        )}
       </div>
 
       <div className="summary-grid">
@@ -174,38 +194,7 @@ export function Results({ result, shareable = true }: Props) {
       </div>
 
       <div role="tabpanel" id="panel-budget" aria-labelledby="tab-budget" hidden={tab !== "Budget"}>
-        <div className="budget-meter" role="img" aria-label={`Budget split: ${plan.budget.map((b) => `${b.category} ${percent(b.amount, input.budget)}%`).join(", ")}`}>
-          {plan.budget.map((b, i) => (
-            <motion.span
-              key={b.category}
-              initial={reduce ? false : { width: 0 }}
-              animate={{ width: `${percent(b.amount, input.budget)}%` }}
-              transition={{ duration: 0.6, delay: reduce ? 0 : i * 0.05 }}
-              style={{ background: COLORS[i % COLORS.length] }}
-            />
-          ))}
-        </div>
-        <ul className="budget-list">
-          {plan.budget.map((b, i) => (
-            <li key={b.category} className="budget-line">
-              <span className="swatch" style={{ background: COLORS[i % COLORS.length] }} aria-hidden="true" />
-              <div>
-                <div>{b.category}</div>
-                {b.note && <div className="budget-note">{b.note}</div>}
-              </div>
-              <div className="budget-amt">
-                {inr(b.amount)} <span className="notice">({percent(b.amount, input.budget)}%)</span>
-              </div>
-            </li>
-          ))}
-          <li className="budget-line" style={{ borderTop: "1px solid var(--line)", paddingTop: 10 }}>
-            <span />
-            <strong>Total</strong>
-            <strong className="budget-amt">
-              {inr(total)} / {inr(input.budget)}
-            </strong>
-          </li>
-        </ul>
+        <BudgetPanel result={result} />
       </div>
 
       <div role="tabpanel" id="panel-checklist" aria-labelledby="tab-checklist" hidden={tab !== "Checklist"}>
@@ -298,6 +287,9 @@ export function Results({ result, shareable = true }: Props) {
       <div className="actions">
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => window.print()}>
           Print / save PDF
+        </button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={downloadIcs}>
+          Add to calendar (.ics)
         </button>
         <button type="button" className="btn btn-ghost btn-sm" onClick={copyText}>
           Copy as text

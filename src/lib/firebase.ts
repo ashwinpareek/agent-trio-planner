@@ -6,7 +6,7 @@
  */
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { addDoc, collection, doc, getDoc, getFirestore, serverTimestamp } from "firebase/firestore";
-import type { TrioResult } from "./types";
+import { EventInputSchema, PlanSchema, type TrioResult } from "./types";
 
 const config = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -54,5 +54,16 @@ export async function loadPlan(id: string): Promise<TrioResult | null> {
   const instance = app();
   if (!instance || !/^[A-Za-z0-9]{10,40}$/.test(id)) return null;
   const snap = await getDoc(doc(getFirestore(instance), "plans", id));
-  return snap.exists() ? ((snap.data() as { result: TrioResult }).result ?? null) : null;
+  if (!snap.exists()) return null;
+  return parseSharedResult((snap.data() as { result?: unknown }).result);
+}
+
+/** Shared plans come from the database, so they are re-validated before rendering. */
+export function parseSharedResult(value: unknown): TrioResult | null {
+  if (!value || typeof value !== "object") return null;
+  const candidate = value as Partial<TrioResult>;
+  const input = EventInputSchema.safeParse(candidate.input);
+  const plan = PlanSchema.safeParse(candidate.plan);
+  if (!input.success || !plan.success || !candidate.breakdown || !Array.isArray(candidate.rounds)) return null;
+  return { ...(candidate as TrioResult), input: input.data, plan: plan.data };
 }

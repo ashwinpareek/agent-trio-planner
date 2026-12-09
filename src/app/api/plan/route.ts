@@ -46,8 +46,9 @@ export async function POST(request: Request) {
     return jsonError(429, "Too many plans requested. Please wait a minute and try again.");
   }
 
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return jsonError(413, "Request is too large.");
   const raw = await request.text();
-  if (raw.length > MAX_BODY_BYTES) return jsonError(413, "Request is too large.");
+  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return jsonError(413, "Request is too large.");
 
   let body: unknown;
   try {
@@ -93,7 +94,8 @@ export async function POST(request: Request) {
           emit({ type: "log", agent: "mastermind", message: "No Gemini provider configured; running the offline planner." });
           result = await runTrio(input, createOfflineAgents(), emit);
         }
-        cache.set(key, result);
+        // Only cache real Gemini plans, so a temporary outage is not remembered for 10 minutes.
+        if (result.mode === "gemini") cache.set(key, result);
       } catch {
         emit({ type: "error", message: "Something went wrong while planning. Please try again." });
       } finally {

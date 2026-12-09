@@ -89,3 +89,14 @@ describe("modelJsonSchema", () => {
     expect(text).not.toMatch(/maxLength|pattern|maxItems/);
   });
 });
+
+describe("parseSharedResult", () => {
+  it("accepts a valid shared plan and rejects tampered data", async () => {
+    const { parseSharedResult } = await import("@/lib/firebase");
+    const { goodPlan, input } = await import("./fixtures");
+    const ok = { input, plan: goodPlan, breakdown: { summary: "", assumptions: [], steps: [] }, rounds: [], remaining: [], mode: "gemini", durationMs: 1 };
+    expect(parseSharedResult(ok)?.plan.title).toBe(goodPlan.title);
+    expect(parseSharedResult({ ...ok, plan: { title: "x" } })).toBeNull();
+    expect(parseSharedResult("nope")).toBeNull();
+  });
+});

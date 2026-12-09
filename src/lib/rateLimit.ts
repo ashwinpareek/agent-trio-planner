@@ -31,7 +31,10 @@ export class RateLimiter {
   }
 }
 
+/**
+ * Client identity for rate limiting. Prefers x-real-ip (set by the platform edge),
+ * falling back to the first x-forwarded-for hop. Limits are per server instance.
+ */
 export function clientKey(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for");
-  return forwarded?.split(",")[0]?.trim() || headers.get("x-real-ip") || "anonymous";
+  return headers.get("x-real-ip")?.trim() || headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
 }

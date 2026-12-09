@@ -67,7 +67,7 @@ export async function runTrio(
     }
 
     const blockers = issues.filter((i) => i.severity === "blocker");
-    emit({ type: "status", agent: "devil", state: "done", message: `Sent back ${blockers.length} blocker(s) to Workhorse` });
+    emit({ type: "status", agent: "devil", state: "done", message: `Sent back to Workhorse: ${blockers.length} blocker(s), ${issues.length - blockers.length} note(s)` });
 
     if (round === MAX_ROUNDS) {
       // Safety net: never hand the user a plan with broken arithmetic or clashes.

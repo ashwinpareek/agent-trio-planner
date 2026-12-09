@@ -3,7 +3,7 @@
  * so the user never receives a plan with a broken budget or clashing slots.
  */
 import type { EventInput, Plan, ScheduleItem } from "./types";
-import { budgetTotal, daysUntil, toMinutes } from "./validators";
+import { budgetTotal, daysUntil, isContingency, toMinutes } from "./validators";
 
 export function fromMinutes(total: number): string {
   const clamped = Math.max(0, Math.min(total, 23 * 60 + 59));
@@ -12,19 +12,18 @@ export function fromMinutes(total: number): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
-const isContingency = (category: string) => /contingen|buffer|emergency|reserve/i.test(category);
 
 /** Ensures a 5–10% contingency and a total at or below the budget. */
 export function repairBudget(plan: Plan, budget: number): Plan["budget"] {
   let lines = plan.budget.map((l) => ({ ...l }));
   const target = Math.round(budget * 0.07);
-  const existing = lines.filter((l) => isContingency(l.category)).reduce((s, l) => s + l.amount, 0);
+  const existing = lines.filter((l) => isContingency(l)).reduce((s, l) => s + l.amount, 0);
   if (existing < budget * 0.05) {
-    lines = lines.filter((l) => !isContingency(l.category));
+    lines = lines.filter((l) => !isContingency(l));
     lines.push({ category: "Contingency", amount: target, note: "Buffer for price changes and last-minute needs" });
   }
-  const contingency = lines.filter((l) => isContingency(l.category)).reduce((s, l) => s + l.amount, 0);
-  const others = lines.filter((l) => !isContingency(l.category));
+  const contingency = lines.filter((l) => isContingency(l)).reduce((s, l) => s + l.amount, 0);
+  const others = lines.filter((l) => !isContingency(l));
   const othersTotal = others.reduce((s, l) => s + l.amount, 0);
   const available = budget - contingency;
   if (othersTotal > available && othersTotal > 0) {

@@ -30,11 +30,12 @@ describe("POST /api/plan", () => {
     expect(events.some((e) => e.type === "review")).toBe(true);
   });
 
-  it("serves a repeated request from cache", async () => {
+  it("does not cache offline fallback plans", async () => {
     const body = { eventType: "Workshop", date: future, budget: 30000, guests: 40 };
     await readAll(await POST(req(body, "2.2.2.2")));
     const events = await readAll(await POST(req(body, "2.2.2.2")));
-    expect(events[0]).toMatchObject({ type: "log", message: expect.stringContaining("reusing") });
+    expect(events.some((e) => e.type === "log" && e.message.includes("reusing"))).toBe(false);
+    expect(events.some((e) => e.type === "result")).toBe(true);
   });
 
   it("rejects invalid JSON, invalid fields, past dates and huge bodies", async () => {
