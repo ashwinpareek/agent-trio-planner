@@ -51,7 +51,8 @@ describe("runTrio", () => {
       devilReview: vi.fn().mockResolvedValue([]),
     };
     const result = await runTrio(input, agents, () => {}, TODAY);
-    expect(result.rounds).toHaveLength(MAX_ROUNDS);
+    expect(result.rounds).toHaveLength(MAX_ROUNDS + 1);
+    expect(result.rounds.at(-1)!.approved).toBe(true);
     expect(budgetTotal(result.plan)).toBeLessThanOrEqual(input.budget);
     expect(hasBlockers(runRuleChecks(input, result.plan, TODAY))).toBe(false);
   });

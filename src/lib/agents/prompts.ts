@@ -45,7 +45,9 @@ RULES:
 - Check: realism of costs for the city-agnostic Indian market, missing logistics (permissions, power backup, first aid,
   accessibility, transport, weather backup for outdoor events), schedule flow (breaks, setup/teardown time),
   and checklist ordering (a task that depends on another must not be due earlier).
-- Report at most 5 issues. Mark "blocker" only if the plan would fail or harm guests without the fix; otherwise "warning".
+- The user's budget, guest count, date and hours are FIXED. Never mark a tight budget as a blocker; suggest the best trade-off as a "warning".
+- Report at most 4 issues. Mark "blocker" ONLY for guest safety, a legal/permission gap, or something physically impossible in the plan. Everything else is a "warning".
+- Do not re-raise issues listed as already found or already fixed in earlier rounds.
 - Each issue needs a one-sentence "fix" that Workhorse can apply.
 - If the plan is sound, return an empty issues list. Do not invent problems.
 
@@ -83,7 +85,7 @@ export const workhorsePrompt = (
     .join("\n")}\n\nReturn the corrected complete plan.`;
 };
 
-export const devilPrompt = (input: EventInput, plan: Plan, ruleIssues: Issue[], today?: Date) =>
+export const devilPrompt = (input: EventInput, plan: Plan, ruleIssues: Issue[], today?: Date, earlier: Issue[] = []) =>
   `${describeInput(input, today)}\n\nPlan to review:\n${JSON.stringify(plan)}\n\nAlready found by code checks (do not repeat):\n${
     ruleIssues.map((i) => `- ${i.message}`).join("\n") || "- none"
-  }`;
+  }\n\nRaised in earlier rounds and sent for fixing (do not repeat):\n${earlier.map((i) => `- ${i.message}`).join("\n") || "- none"}`;

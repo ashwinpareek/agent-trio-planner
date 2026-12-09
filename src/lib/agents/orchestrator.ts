@@ -18,12 +18,13 @@ async function review(
   plan: Plan,
   today: Date,
   emit: Emit,
+  earlier: Issue[],
 ): Promise<Issue[]> {
   const ruleIssues = runRuleChecks(input, plan, today);
   emit({ type: "log", agent: "devil", message: `Code checks found ${ruleIssues.length} issue(s). Asking for a risk review…` });
   let aiIssues: Issue[] = [];
   try {
-    aiIssues = await agents.devilReview(input, plan, ruleIssues);
+    aiIssues = await agents.devilReview(input, plan, ruleIssues, earlier);
   } catch {
     emit({ type: "log", agent: "devil", message: "AI risk review unavailable; relying on code checks." });
   }
@@ -49,10 +50,12 @@ export async function runTrio(
 
   const rounds: ReviewRound[] = [];
   let issues: Issue[] = [];
+  const earlierAi: Issue[] = [];
 
   for (let round = 1; round <= MAX_ROUNDS; round++) {
     emit({ type: "status", agent: "devil", state: "thinking", message: `Reviewing draft ${round}…` });
-    issues = await review(agents, input, plan, today, emit);
+    issues = await review(agents, input, plan, today, emit, earlierAi);
+    earlierAi.push(...issues.filter((i) => i.source === "ai"));
     const approved = !hasBlockers(issues);
     const record: ReviewRound = { round, issues, approved };
     rounds.push(record);
@@ -69,8 +72,14 @@ export async function runTrio(
     if (round === MAX_ROUNDS) {
       // Safety net: never hand the user a plan with broken arithmetic or clashes.
       plan = repairPlan(plan, input, today);
-      issues = runRuleChecks(input, plan, today);
-      emit({ type: "log", agent: "devil", message: "Max rounds reached; applied deterministic repairs." });
+      // Final gate is the deterministic checks; AI blockers that survived 3 rounds become warnings.
+      const leftover = issues.filter((i) => i.source === "ai").map((i) => ({ ...i, severity: "warning" as const }));
+      issues = [...runRuleChecks(input, plan, today), ...leftover];
+      const final: ReviewRound = { round: round + 1, issues, approved: !hasBlockers(issues) };
+      rounds.push(final);
+      emit({ type: "review", round: final });
+      emit({ type: "log", agent: "devil", message: "Max rounds reached; applied deterministic repairs and re-checked." });
+      emit({ type: "status", agent: "devil", state: "done", message: final.approved ? "Approved after final repairs" : "Repaired; see remaining notes" });
       break;
     }
 

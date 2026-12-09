@@ -34,7 +34,7 @@ export interface TrioAgents {
   mastermind(input: EventInput): Promise<Breakdown>;
   workhorse(input: EventInput, breakdown: Breakdown, feedback?: Feedback): Promise<Plan>;
   /** AI review on top of rule checks; returns extra issues only. */
-  devilReview(input: EventInput, plan: Plan, ruleIssues: Issue[]): Promise<Issue[]>;
+  devilReview(input: EventInput, plan: Plan, ruleIssues: Issue[], earlier?: Issue[]): Promise<Issue[]>;
 }
 
 export function createGeminiAgents(llm: LlmClient, today: Date = new Date()): TrioAgents {
@@ -49,10 +49,10 @@ export function createGeminiAgents(llm: LlmClient, today: Date = new Date()): Tr
         schema: PlanSchema,
         temperature: feedback ? 0.2 : 0.5,
       }),
-    devilReview: async (input, plan, ruleIssues) => {
+    devilReview: async (input, plan, ruleIssues, earlier = []) => {
       const review = await llm.generate({
         system: DEVIL_SYSTEM,
-        prompt: devilPrompt(input, plan, ruleIssues, today),
+        prompt: devilPrompt(input, plan, ruleIssues, today, earlier),
         schema: AiReviewSchema,
         temperature: 0.2,
       });
