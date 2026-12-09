@@ -7,7 +7,7 @@ import { NextResponse } from "next/server";
 import { EventInputSchema, type EventInput, type TrioEvent, type TrioResult } from "@/lib/types";
 import { daysUntil } from "@/lib/validators";
 import { createGeminiAgents, createOfflineAgents } from "@/lib/agents/agents";
-import { createGeminiClient, type LlmClient } from "@/lib/agents/gemini";
+import { DEFAULT_MODEL, createGeminiClient, type LlmClient } from "@/lib/agents/gemini";
 import { createFailoverClient, createGatewayClient } from "@/lib/agents/gateway";
 import { getVercelOidcToken } from "@vercel/oidc";
 import { runTrio } from "@/lib/agents/orchestrator";
@@ -29,9 +29,17 @@ const limiter = new RateLimiter(CONFIG.rateLimit.requests, CONFIG.rateLimit.wind
  * Vercel AI Gateway (OIDC auth, only when running on Vercel). Built once per instance.
  */
 function buildLlm(): LlmClient | null {
-  const clients: LlmClient[] = [];
-  if (process.env.GEMINI_API_KEY)
-    clients.push(createGeminiClient(process.env.GEMINI_API_KEY, process.env.GEMINI_MODEL || undefined));
+  const keys = (process.env.GEMINI_API_KEY ?? "")
+    .split(",")
+    .map((k) => k.trim())
+    .filter(Boolean);
+  const models = (process.env.GEMINI_MODEL || DEFAULT_MODEL)
+    .split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+  // Every key × model pair is its own provider: free-tier quotas are per project and per model,
+  // so when one hits its limit (HTTP 429) the next one takes over.
+  const clients: LlmClient[] = keys.flatMap((key) => models.map((model) => createGeminiClient(key, model)));
   if (process.env.VERCEL) clients.push(createGatewayClient(() => getVercelOidcToken()));
   if (clients.length === 0) return null;
   return createFailoverClient(
