@@ -357,3 +357,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { background: 
 .intro-flash { position: absolute; inset: 0; background: var(--bg); pointer-events: none; }
 .intro-svg { width: min(60vw, 280px); height: auto; overflow: visible; }
 .logo .logo-mark { width: 32px; height: 32px; }
+
+/* Splash → page morph */
+.splash { position: fixed; inset: 0; z-index: 200; cursor: pointer; }
+.splash-bg { position: absolute; inset: 0; background: #06090a; }
+.splash-square { position: fixed; display: block; box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6); }
+.splash-word { position: fixed; left: 0; right: 0; top: calc(50% + 50px); text-align: center; font-size: clamp(2.4rem, 6vw, 3.6rem); font-weight: 600; letter-spacing: -0.05em; color: var(--ink); }
+.splash-hold #main, .splash-hold .topbar, .splash-hold .site-footer { opacity: 0; }
+#main, .topbar, .site-footer { transition: opacity 0.5s ease; }

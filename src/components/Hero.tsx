@@ -19,6 +19,7 @@ function PreviewCard() {
   return (
     <motion.div
       className="preview"
+      data-splash="5"
       initial={reduce ? false : { opacity: 0, y: 30, rotate: 2 }}
       animate={{ opacity: 1, y: 0, rotate: -1.5 }}
       transition={{ delay: 0.5, duration: 0.9, ease: EASE }}
@@ -65,14 +66,14 @@ export function Hero() {
           <motion.p className="mono" {...rise(0.1)}>
             AI event planner · built on Gemini
           </motion.p>
-          <motion.h1 id="hero-title" {...rise(0.2)}>
+          <motion.h1 id="hero-title" data-splash="1" {...rise(0.2)}>
             Three agents plan your event. <em>One of them tries to break it.</em>
           </motion.h1>
-          <motion.p className="lede" {...rise(0.35)}>
+          <motion.p className="lede" data-splash="2" {...rise(0.35)}>
             Enter the event type, date, budget and guests. Get a schedule, budget split and checklist that has already been checked
             for overspending, clashing timings and forgotten items.
           </motion.p>
-          <motion.div className="hero-actions" {...rise(0.5)}>
+          <motion.div className="hero-actions" data-splash="3" {...rise(0.5)}>
             <Link href="/plan" className="btn btn-primary">
               Plan an event →
             </Link>
@@ -80,7 +81,7 @@ export function Hero() {
               See how it works
             </a>
           </motion.div>
-          <motion.ul className="hero-ticks" {...rise(0.65)}>
+          <motion.ul className="hero-ticks" data-splash="4" {...rise(0.65)}>
             <li>✓ Budget never over the limit</li>
             <li>✓ No clashing slots</li>
             <li>✓ Calendar export</li>
@@ -88,7 +89,7 @@ export function Hero() {
         </div>
         <PreviewCard />
       </div>
-      <div className="marquee" aria-hidden="true">
+      <div className="marquee" aria-hidden="true" data-splash="6">
         <div className="marquee-track">
           {[...EVENTS, ...EVENTS].map((e, i) => (
             <span key={i} className={i % 2 ? "m-serif" : "m-sans"}>
