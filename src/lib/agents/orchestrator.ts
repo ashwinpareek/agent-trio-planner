@@ -45,7 +45,8 @@ export async function runTrio(
   emit({ type: "status", agent: "mastermind", state: "done", message: `Assigned ${breakdown.steps.length} steps to Workhorse` });
 
   emit({ type: "status", agent: "workhorse", state: "thinking", message: "Drafting schedule, budget and checklist…" });
-  let plan = await agents.workhorse(input, breakdown);
+  const workLog = (message: string) => emit({ type: "log", agent: "workhorse", message });
+  let plan = await agents.workhorse(input, breakdown, undefined, workLog);
   emit({ type: "status", agent: "workhorse", state: "done", message: "First draft ready for review" });
 
   const rounds: ReviewRound[] = [];
@@ -85,7 +86,7 @@ export async function runTrio(
 
     emit({ type: "status", agent: "workhorse", state: "thinking", message: `Fixing ${issues.length} issue(s)…` });
     try {
-      plan = await agents.workhorse(input, breakdown, { previous: plan, issues });
+      plan = await agents.workhorse(input, breakdown, { previous: plan, issues }, workLog);
     } catch {
       plan = repairPlan(plan, input, today);
       emit({ type: "log", agent: "workhorse", message: "Fix request failed; applied deterministic repairs." });

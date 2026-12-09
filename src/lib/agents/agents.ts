@@ -3,10 +3,13 @@
  * - Gemini-backed agents (production)
  * - Offline agents (deterministic; used when no API key is set or Gemini is unavailable)
  */
+import type { z } from "zod";
 import {
   AiReviewSchema,
   BreakdownSchema,
+  DELIVERABLES,
   PlanSchema,
+  SectionSchemas,
   type Breakdown,
   type EventInput,
   type Issue,
@@ -21,7 +24,8 @@ import {
   WORKHORSE_SYSTEM,
   devilPrompt,
   mastermindPrompt,
-  workhorsePrompt,
+  sectionsFor,
+  workhorseStepPrompt,
 } from "./prompts";
 
 export interface Feedback {
@@ -32,23 +36,43 @@ export interface Feedback {
 export interface TrioAgents {
   mode: "gemini" | "offline";
   mastermind(input: EventInput): Promise<Breakdown>;
-  workhorse(input: EventInput, breakdown: Breakdown, feedback?: Feedback): Promise<Plan>;
+  /** Completes each assigned step; on a fix round only the sections with issues are redone. */
+  workhorse(input: EventInput, breakdown: Breakdown, feedback?: Feedback, log?: (message: string) => void): Promise<Plan>;
   /** AI review on top of rule checks; returns extra issues only. */
   devilReview(input: EventInput, plan: Plan, ruleIssues: Issue[], earlier?: Issue[]): Promise<Issue[]>;
 }
+
+export const planTitle = (input: EventInput): string => input.eventName || `${input.eventType} plan`;
 
 export function createGeminiAgents(llm: LlmClient, today: Date = new Date()): TrioAgents {
   return {
     mode: "gemini",
     mastermind: (input) =>
       llm.generate({ system: MASTERMIND_SYSTEM, prompt: mastermindPrompt(input, today), schema: BreakdownSchema, temperature: 0.3 }),
-    workhorse: (input, breakdown, feedback) =>
-      llm.generate({
-        system: WORKHORSE_SYSTEM,
-        prompt: workhorsePrompt(input, breakdown, feedback, today),
-        schema: PlanSchema,
-        temperature: feedback ? 0.2 : 0.5,
-      }),
+    workhorse: async (input, breakdown, feedback, log = () => {}) => {
+      const todo = feedback ? sectionsFor(feedback.issues) : [...DELIVERABLES];
+      const sections = await Promise.all(
+        todo.map(async (deliverable) => {
+          log(`${feedback ? "Fixing" : "Working on"} the ${deliverable}…`);
+          const part = await llm.generate({
+            system: WORKHORSE_SYSTEM,
+            prompt: workhorseStepPrompt(
+              input,
+              breakdown,
+              deliverable,
+              feedback && { previous: feedback.previous, issues: feedback.issues.filter((i) => sectionsFor([i])[0] === deliverable) },
+              today,
+            ),
+            schema: SectionSchemas[deliverable] as z.ZodType<Partial<Plan>>,
+            temperature: feedback ? 0.2 : 0.5,
+          });
+          log(`${deliverable[0]!.toUpperCase()}${deliverable.slice(1)} ${feedback ? "fixed" : "done"}.`);
+          return part;
+        }),
+      );
+      const base: Plan = feedback?.previous ?? { title: planTitle(input), schedule: [], budget: [], checklist: [] };
+      return PlanSchema.parse(Object.assign({}, base, ...sections));
+    },
     devilReview: async (input, plan, ruleIssues, earlier = []) => {
       const review = await llm.generate({
         system: DEVIL_SYSTEM,
@@ -134,7 +158,7 @@ function offlineDraft(input: EventInput, today: Date): Plan {
   ];
 
   return {
-    title: input.eventName || `${input.eventType} plan`,
+    title: planTitle(input),
     schedule,
     budget,
     checklist,

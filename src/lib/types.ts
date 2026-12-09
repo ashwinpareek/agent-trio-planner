@@ -111,6 +111,15 @@ export const PlanSchema = z.object({
   checklist: clipList(ChecklistItemSchema, 1, 40),
 });
 export type Plan = z.infer<typeof PlanSchema>;
+export type Deliverable = "schedule" | "budget" | "checklist";
+export const DELIVERABLES: readonly Deliverable[] = ["schedule", "budget", "checklist"];
+
+/** Workhorse completes one deliverable per call; these are the per-step output schemas. */
+export const SectionSchemas = {
+  schedule: z.object({ schedule: PlanSchema.shape.schedule }),
+  budget: z.object({ budget: PlanSchema.shape.budget }),
+  checklist: z.object({ checklist: PlanSchema.shape.checklist }),
+} as const;
 export type ScheduleItem = z.infer<typeof ScheduleItemSchema>;
 export type BudgetLine = z.infer<typeof BudgetLineSchema>;
 export type ChecklistItem = z.infer<typeof ChecklistItemSchema>;

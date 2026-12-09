@@ -3,7 +3,7 @@
  * ROLE, CONTEXT, RULES (constraints), OUTPUT (format enforced by a JSON schema).
  * These are the production prompts; PROMPTS.md documents how they evolved.
  */
-import type { Breakdown, EventInput, Issue, Plan } from "../types";
+import type { Breakdown, Deliverable, EventInput, Issue, Plan } from "../types";
 import { daysUntil } from "../validators";
 
 export const MASTERMIND_SYSTEM = `ROLE: You are Mastermind, the lead planner in a three-agent event-planning team.
@@ -70,20 +70,32 @@ export function describeInput(input: EventInput, today: Date = new Date()): stri
 export const mastermindPrompt = (input: EventInput, today?: Date) =>
   `Break this event-planning job into steps for Workhorse.\n\n${describeInput(input, today)}`;
 
-export const workhorsePrompt = (
+/**
+ * Workhorse prompt for ONE deliverable: only the steps Mastermind assigned for it,
+ * plus (on a fix round) the previous section and the issues raised against it.
+ */
+export const workhorseStepPrompt = (
   input: EventInput,
   breakdown: Breakdown,
+  deliverable: Deliverable,
   feedback?: { previous: Plan; issues: Issue[] },
   today?: Date,
 ) => {
-  const base = `${describeInput(input, today)}\n\nMastermind's steps:\n${breakdown.steps
-    .map((s, i) => `${i + 1}. [${s.deliverable}] ${s.title}: ${s.instructions}`)
-    .join("\n")}\nAssumptions: ${breakdown.assumptions.join("; ") || "none"}`;
-  if (!feedback) return `${base}\n\nProduce the complete plan.`;
-  return `${base}\n\nYour previous plan:\n${JSON.stringify(feedback.previous)}\n\nDevil's Advocate sent it back. Fix every issue:\n${feedback.issues
-    .map((i, n) => `${n + 1}. (${i.severity}, ${i.area}) ${i.message} -> FIX: ${i.fix}`)
-    .join("\n")}\n\nReturn the corrected complete plan.`;
+  const steps = breakdown.steps.filter((s) => s.deliverable === deliverable);
+  const base = `${describeInput(input, today)}\n\nYour assignment from Mastermind: produce ONLY the "${deliverable}" section.\nSteps:\n${
+    steps.map((s, i) => `${i + 1}. ${s.title}: ${s.instructions}`).join("\n") || `1. Produce a complete, practical ${deliverable}.`
+  }\nAssumptions: ${breakdown.assumptions.join("; ") || "none"}`;
+  if (!feedback) return `${base}\n\nReturn JSON with only the "${deliverable}" field.`;
+  return `${base}\n\nYour previous ${deliverable}:\n${JSON.stringify(feedback.previous[deliverable])}\n\nDevil's Advocate sent it back. Fix every issue:\n${feedback.issues
+    .map((i, n) => `${n + 1}. (${i.severity}) ${i.message} -> FIX: ${i.fix}`)
+    .join("\n")}\n\nReturn the corrected "${deliverable}" field only.`;
 };
+
+/** Which deliverables a set of review issues points at ("general" issues go to the checklist). */
+export function sectionsFor(issues: Issue[]): Deliverable[] {
+  const set = new Set<Deliverable>(issues.map((i) => (i.area === "general" ? "checklist" : i.area)));
+  return (["schedule", "budget", "checklist"] as const).filter((d) => set.has(d));
+}
 
 export const devilPrompt = (input: EventInput, plan: Plan, ruleIssues: Issue[], today?: Date, earlier: Issue[] = []) =>
   `${describeInput(input, today)}\n\nPlan to review:\n${JSON.stringify(plan)}\n\nAlready found by code checks (do not repeat):\n${
