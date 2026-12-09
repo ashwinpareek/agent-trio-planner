@@ -63,10 +63,10 @@ export function Intro() {
               ))}
               {/* the three agents: arcs sweep in one after another */}
               {ARCS.map((a, i) => (
-                <motion.path key={a.color} d={a.d} fill="none" stroke={a.color} strokeWidth="8" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 1.3 + i * 0.22, duration: 0.45, ease: EASE }} />
+                <motion.path key={a.color} d={a.d} fill="none" stroke={a.color} strokeWidth="8" strokeLinecap="round" initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ delay: 1.3 + i * 0.22, duration: 0.45, ease: EASE, opacity: { delay: 1.3 + i * 0.22, duration: 0.05 } }} />
               ))}
               {/* the check: one checked plan */}
-              <motion.path d={CHECK} fill="none" stroke="#c6f36b" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 2.05, duration: 0.4, ease: EASE }} />
+              <motion.path d={CHECK} fill="none" stroke="#c6f36b" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ delay: 2.05, duration: 0.4, ease: EASE, opacity: { delay: 2.05, duration: 0.05 } }} />
             </svg>
             <motion.div className="intro-word" initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 2.3, duration: 0.6, ease: EASE }}>
               {APP_NAME}
