@@ -116,9 +116,12 @@ function offlineDraft(input: EventInput, today: Date): Plan {
   let cursor = start;
   const schedule = segments.map(([title, owner, share]) => {
     const s = cursor;
-    cursor = Math.min(end, cursor + Math.round(span * share));
+    // Round slot boundaries to 15 minutes so the run-of-show reads naturally.
+    cursor = Math.min(end, Math.max(s + 15, Math.round((cursor + span * share) / 15) * 15));
     return { start: fmt(s), end: fmt(cursor), title, owner, notes: "" };
-  });
+  }).filter((slot) => slot.start < slot.end);
+  const last = schedule.at(-1);
+  if (last) last.end = fmt(end);
 
   const checklist: Plan["checklist"] = [
     { task: "Confirm venue booking and permissions", owner: "Logistics lead", daysBefore: d(21), priority: "high" },

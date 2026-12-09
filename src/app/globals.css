@@ -141,7 +141,7 @@ textarea { resize: vertical; min-height: 70px; }
 @keyframes pulse { 50% { opacity: 0.3; transform: scale(1.5); } }
 
 .feed { max-height: 220px; overflow: auto; display: grid; gap: 8px; padding-right: 4px; }
-.feed-item { display: grid; grid-template-columns: 110px 1fr; gap: 10px; font-size: 0.86rem; color: var(--muted); }
+.feed-item { display: grid; grid-template-columns: 136px 1fr; gap: 10px; font-size: 0.86rem; color: var(--muted); }
 .feed-agent { font-weight: 700; color: var(--agent); }
 
 /* Empty state */
