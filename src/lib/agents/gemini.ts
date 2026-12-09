@@ -79,11 +79,18 @@ export async function withRetry<T>(
       return await call(controller.signal);
     } catch (error) {
       lastError = error;
+      if (isClientError(error)) break; // quota, auth or bad model: retrying cannot help
     } finally {
       clearTimeout(timer);
     }
   }
   throw lastError;
+}
+
+/** True for HTTP 4xx failures (e.g. 429 quota, 403 auth, 404 unknown model) reported by the SDK or gateway. */
+export function isClientError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /"code":\s*4\d\d|HTTP 4\d\d/.test(message);
 }
 
 export function createGeminiClient(apiKey: string, model: string = DEFAULT_MODEL): LlmClient {

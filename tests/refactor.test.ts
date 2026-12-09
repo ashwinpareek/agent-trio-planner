@@ -65,3 +65,15 @@ describe("withRetry", () => {
     expect(message).toBe("timeout");
   });
 });
+
+describe("isClientError", () => {
+  it("does not retry quota or auth failures", async () => {
+    const { isClientError } = await import("@/lib/agents/gemini");
+    expect(isClientError(new Error('{"error":{"code":429,"message":"quota"}}'))).toBe(true);
+    expect(isClientError(new Error("Gateway HTTP 403: denied"))).toBe(true);
+    expect(isClientError(new Error("socket hang up"))).toBe(false);
+    const call = vi.fn().mockRejectedValue(new Error('{"error":{"code":429}}'));
+    await expect(withRetry(call)).rejects.toThrow();
+    expect(call).toHaveBeenCalledTimes(1);
+  });
+});

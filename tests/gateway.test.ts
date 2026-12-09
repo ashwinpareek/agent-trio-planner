@@ -28,7 +28,7 @@ describe("AI Gateway client", () => {
     expect(body.messages[0]).toEqual({ role: "system", content: "s" });
   });
 
-  it("reports HTTP errors after retrying", async () => {
+  it("reports HTTP 4xx errors without retrying", async () => {
     const fetchMock = vi.fn(async () => new Response("denied", { status: 401 }));
     const client = createGatewayClient(async () => "t", undefined, fetchMock as unknown as typeof fetch);
     let message = "";
@@ -38,7 +38,7 @@ describe("AI Gateway client", () => {
       message = (e as Error).message;
     }
     expect(message).toContain("401");
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 
