@@ -3,7 +3,7 @@
 > **One plans. One builds. One tries to break it.**
 > Three cooperating Gemini agents turn an event type, date, budget and guest count into a **schedule, budget split and checklist** that has been checked for mistakes before you see it.
 
-**Live demo:** _LIVE_URL_
+**Live demo:** https://agent-trio-planner-snowy.vercel.app
 **Built for:** PromptWars × Syntax Squad (Hack2skill · Google for Developers), 9 December 2026
 
 ---
