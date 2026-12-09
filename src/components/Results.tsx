@@ -9,7 +9,7 @@ import { firebaseEnabled, savePlan } from "@/lib/firebase";
 const TABS = ["Schedule", "Budget", "Checklist", "Review trail"] as const;
 type Tab = (typeof TABS)[number];
 const slug = (t: Tab) => t.toLowerCase().replace(/\s+/g, "-");
-const COLORS = ["#ff6aa8", "#ffbe55", "#a99bff", "#5fe3a1", "#6cc7ff", "#ff8f6b", "#d78bff", "#9fd36c"];
+const COLORS = ["#0c0c0c", "#d7261e", "#6b6b65", "#a8a59a", "#3d3d38", "#e07a5f", "#8a8a83", "#2f2f2c"];
 
 interface Props {
   result: TrioResult;
@@ -98,7 +98,7 @@ export function Results({ result, shareable = true }: Props) {
           </h2>
           <div className="notice">
             {formatDate(input.date)} · {input.startTime}–{input.endTime} · {input.eventType}
-            {result.mode === "offline" ? " · offline planner" : " · planned with Gemini"}
+            {result.mode === "offline" ? " · offline planner" : " · planned by 3 Gemini agents"}
           </div>
         </div>
         <span className="stamp stamp-approved" aria-label="Checked and approved by Devil's Advocate">
