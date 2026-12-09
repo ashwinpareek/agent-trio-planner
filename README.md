@@ -53,7 +53,7 @@ User input ──► zod validation ──► Mastermind (Gemini) ──► step
 
 | Service | Use |
 |---|---|
-| **Gemini API** (`@google/genai`, `gemini-2.5-flash`) | All three agents, JSON-schema structured output generated from the Zod schemas. Provider failover: direct Gemini API key first, then the same Gemini model through Vercel AI Gateway (keyless OIDC auth), then the offline planner |
+| **Gemini API** (`@google/genai`, `gemini-3.5-flash-lite`) | All three agents, JSON-schema structured output generated from the Zod schemas. Provider failover: direct Gemini API key first, then the same Gemini model through Vercel AI Gateway (keyless OIDC auth), then the offline planner |
 | **Cloud Firestore** | Saves an approved plan and creates a shareable read-only link (`/plan/[id]`); write-once security rules in `firestore.rules` |
 | **Google Analytics for Firebase** | Anonymous events: `plan_generated`, `plan_shared` |
 | **Google Cloud Run** | Container deployment (`Dockerfile`, Next.js standalone output, `/api/health` probe) |

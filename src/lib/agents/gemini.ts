@@ -16,7 +16,7 @@ export interface LlmClient {
   generate<T>(req: LlmRequest<T>): Promise<T>;
 }
 
-export const DEFAULT_MODEL = "gemini-2.5-flash";
+export const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const TIMEOUT_MS = 45_000;
 
 /** Extracts the first JSON object from a model reply (tolerates code fences). */
