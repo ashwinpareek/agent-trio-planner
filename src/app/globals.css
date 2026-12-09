@@ -1681,6 +1681,26 @@ textarea:focus-visible {
   z-index: 200;
   cursor: pointer;
 }
+.splash-skip {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 210;
+  padding: 8px 14px;
+  border: 1px solid rgba(232, 240, 226, 0.35);
+  border-radius: 999px;
+  background: rgba(10, 15, 13, 0.6);
+  color: #e8f0e2;
+  font:
+    500 13px/1 var(--font-sans, system-ui),
+    sans-serif;
+  cursor: pointer;
+}
+.splash-skip:hover,
+.splash-skip:focus-visible {
+  border-color: #c6f36b;
+  color: #c6f36b;
+}
 .splash-bg {
   position: absolute;
   inset: 0;

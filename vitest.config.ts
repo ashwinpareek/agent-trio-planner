@@ -13,6 +13,8 @@ export default defineConfig({
       provider: "v8",
       include: ["src/lib/**", "src/components/**", "src/app/api/**"],
       reporter: ["text", "html"],
+      // CI fails if coverage drops below these floors.
+      thresholds: { lines: 80, statements: 80, functions: 75, branches: 65 },
     },
   },
 });

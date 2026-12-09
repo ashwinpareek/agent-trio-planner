@@ -79,9 +79,15 @@ export function CalendarIntro({ onDone }: { onDone: () => void }) {
     }, T.reveal * 1000);
     // Un-hide the page just before the clock opens, so the reveal shows it fully faded in.
     const unhold = setTimeout(() => document.documentElement.classList.remove("splash-hold"), T.reveal * 1000 - 550);
+    // Keyboard users can skip the intro with Escape.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onDone();
+    };
+    window.addEventListener("keydown", onKey);
     return () => {
       clearTimeout(start);
       clearTimeout(unhold);
+      window.removeEventListener("keydown", onKey);
     };
   }, [cx, cy, radius, onDone]);
 
@@ -90,6 +96,9 @@ export function CalendarIntro({ onDone }: { onDone: () => void }) {
 
   return (
     <>
+      <button type="button" className="splash-skip" onClick={onDone}>
+        Skip intro
+      </button>
       <div className="clock-layer" aria-hidden="true">
         {opening && (
           <>

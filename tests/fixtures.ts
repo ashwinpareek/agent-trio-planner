@@ -1,4 +1,4 @@
-import { EventInputSchema, type EventInput, type Plan } from "@/lib/types";
+import { EventInputSchema, type EventInput, type Plan, type TrioResult } from "@/lib/types";
 
 /** Fixed "today" so date-dependent tests are deterministic. */
 export const TODAY = new Date(2026, 11, 9); // 9 Dec 2026
@@ -35,3 +35,36 @@ export const goodPlan: Plan = {
 };
 
 export const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+/** A finished Gemini run with one fixed blocker, for component tests. */
+export const reviewedResult: TrioResult = {
+  input,
+  breakdown: {
+    summary: "s",
+    assumptions: ["Venue booked"],
+    steps: [{ id: "S1", title: "Draft schedule", deliverable: "schedule", assignee: "workhorse", instructions: "" }],
+  },
+  plan: goodPlan,
+  rounds: [
+    {
+      round: 1,
+      approved: false,
+      issues: [
+        {
+          code: "BUDGET_OVER",
+          severity: "blocker",
+          area: "budget",
+          message: "Over by ₹500",
+          fix: "Trim decor",
+          source: "rule",
+        },
+      ],
+      aiReviewed: true,
+      changes: ["Budget: Decor ₹5,000 → ₹4,500"],
+    },
+    { round: 2, approved: true, issues: [], aiReviewed: true, changes: [] },
+  ],
+  remaining: [],
+  mode: "gemini",
+  durationMs: 1200,
+};

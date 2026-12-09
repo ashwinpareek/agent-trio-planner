@@ -6,40 +6,7 @@ import { PlannerForm } from "@/components/PlannerForm";
 import { AgentStage } from "@/components/AgentStage";
 import { Results, planToText } from "@/components/Results";
 import { reduceEvent, type TrioState } from "@/lib/useTrio";
-import type { TrioResult } from "@/lib/types";
-import { goodPlan, input } from "./fixtures";
-
-const result: TrioResult = {
-  input,
-  breakdown: {
-    summary: "s",
-    assumptions: ["Venue booked"],
-    steps: [{ id: "S1", title: "Draft schedule", deliverable: "schedule", assignee: "workhorse", instructions: "" }],
-  },
-  plan: goodPlan,
-  rounds: [
-    {
-      round: 1,
-      approved: false,
-      issues: [
-        {
-          code: "BUDGET_OVER",
-          severity: "blocker",
-          area: "budget",
-          message: "Over by ₹500",
-          fix: "Trim decor",
-          source: "rule",
-        },
-      ],
-      aiReviewed: true,
-      changes: ["Budget: Decor ₹5,000 → ₹4,500"],
-    },
-    { round: 2, approved: true, issues: [], aiReviewed: true, changes: [] },
-  ],
-  remaining: [],
-  mode: "gemini",
-  durationMs: 1200,
-};
+import { reviewedResult as result } from "./fixtures";
 
 describe("PlannerForm", () => {
   it("labels every input and submits the values", async () => {
