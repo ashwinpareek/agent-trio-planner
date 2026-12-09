@@ -8,7 +8,9 @@ _Occasio_ is Latin for "occasion": three AI agents plan yours, and one of them c
 **Live demo:** https://agent-trio-planner-snowy.vercel.app
 **Built for:** PromptWars × Syntax Squad (Hack2skill · Google for Developers), 9 December 2026
 
-![Occasio planning a college fest](docs/app.png)
+![Occasio landing page](docs/app.png)
+
+![A birthday plan: the three agents' team chat, then a checked plan with its verification report](docs/plan.png)
 
 ---
 
