@@ -18,8 +18,8 @@
 
 | Agent | Required role | How Agent Trio implements it |
 |---|---|---|
-| 🧠 **Mastermind** | Breaks the task into steps and assigns them | Gemini call with a structured-output schema that returns 3–6 steps, each tagged with its deliverable (schedule / budget / checklist) and assigned to Workhorse, plus explicit assumptions. `src/lib/agents/agents.ts` |
-| 🛠️ **Workhorse** | Completes each step | Gemini call that executes Mastermind's steps into one typed plan. When Devil's Advocate rejects it, Workhorse receives its previous plan plus the numbered issues and must fix every one. |
+| 🧠 **Mastermind** | Breaks the task into steps and assigns them | Gemini call with a structured-output schema that returns 3–8 steps, each tagged with its deliverable (schedule / budget / checklist) and assigned to Workhorse, plus explicit assumptions. `src/lib/agents/agents.ts` |
+| 🛠️ **Workhorse** | Completes each step | Completes **each** of Mastermind's steps in its own Gemini call (schedule, budget and checklist run in parallel, each with its own schema), then merges them. When Devil's Advocate sends work back, only the sections with issues are redone, with the numbered issues to fix. |
 | 😈 **Devil's Advocate** | Checks for mistakes and risks, sends work back to be fixed | **Two layers:** (1) deterministic code checks for things an LLM gets wrong (arithmetic, time clashes, dates); (2) a Gemini risk review for what code cannot see (permissions, power backup, first aid, flow). Any **blocker** sends the plan back to Workhorse, up to 3 rounds. `src/lib/validators.ts`, `src/lib/agents/orchestrator.ts` |
 
 **Goal → result:** the user always receives a plan that is **practical** (Indian market context, owners for every slot and task), **checked** (a visible review trail shows what was rejected and how it was fixed) and **ready to use** (tick-off checklist, print/PDF, copy as text, share link).
@@ -52,6 +52,8 @@ User input ──► zod validation ──► Mastermind (Gemini) ──► step
 
 - **Live agent view:** `/api/plan` streams NDJSON events, so the UI shows each agent thinking, the team chat and every review round as it happens.
 - **Logical decisions based on user context:** budget splits, essentials and checks change with event type (a fest needs security and sound; a birthday needs decor), guest count (food per head), hours (slots must fit) and days left (tasks that need more lead time than remains are flagged and compressed as URGENT).
+- **What-if budget editor:** change any budget line in the result and Devil's Advocate's code checks re-run instantly in the browser (over budget, contingency, food per guest), with no extra AI call.
+- **Add to calendar:** one click exports every schedule slot and every checklist deadline as an `.ics` file for Google Calendar, Apple Calendar or Outlook.
 - **Never a broken plan:** if Gemini fails or the loop runs out of rounds, a deterministic repair step fixes the budget, clashes and lead times, so totals are guaranteed to be at or under the budget.
 - **Offline mode:** without a Gemini key, the same orchestrator runs rule-based agents, so the app (and the tests) always work.
 
@@ -59,10 +61,10 @@ User input ──► zod validation ──► Mastermind (Gemini) ──► step
 
 | Service | Use |
 |---|---|
-| **Gemini API** (`@google/genai`, `gemini-3.5-flash-lite`) | All three agents, JSON-schema structured output generated from the Zod schemas. Provider failover: direct Gemini API key first, then the same Gemini model through Vercel AI Gateway (keyless OIDC auth), then the offline planner |
+| **Gemini API** (`@google/genai`, `gemini-3.5-flash-lite`) | All three agents, JSON-schema structured output generated from the Zod schemas. Provider failover: direct Gemini API key first, then Gemini 2.5 Flash through Vercel AI Gateway (keyless OIDC auth), then the offline planner |
 | **Cloud Firestore** | Saves an approved plan and creates a shareable read-only link (`/plan/[id]`); write-once security rules in `firestore.rules` |
 | **Google Analytics for Firebase** | Anonymous events: `plan_generated`, `plan_shared` |
-| **Google Cloud Run** | Container deployment (`Dockerfile`, Next.js standalone output, `/api/health` probe) |
+| **Google Cloud Run** | Ready-to-deploy container (`Dockerfile`, Next.js standalone output, `/api/health` probe). The live demo runs on Vercel |
 
 ## Evaluation focus areas
 
@@ -71,7 +73,7 @@ User input ──► zod validation ──► Mastermind (Gemini) ──► step
 | **Code quality** | TypeScript strict mode with `noUncheckedIndexedAccess`; one Zod schema per boundary; agents behind a `TrioAgents` interface (Gemini and offline implementations); small pure modules; ESLint (Next core-web-vitals + TS) clean |
 | **Security** | Gemini key is server-only (`GEMINI_API_KEY`, never sent to the browser); all input validated with Zod (enums, ranges, regex, length caps, markup stripped); 8 KB body limit; per-IP rate limiting; user notes fenced as *data* in prompts against prompt injection; model output re-validated with Zod; strict security headers + CSP; write-once Firestore rules; no secrets in the repo (`.env.example` only) |
 | **Efficiency** | One request streams all progress (no polling); 10-minute LRU cache for identical requests saves Gemini calls; arithmetic done in code, not tokens; Devil's Advocate told what code already found so it doesn't repeat work; loop stops as soon as there are no blockers; Analytics loaded lazily |
-| **Testing** | **79 Vitest tests** across 9 suites: rule checks, repairs, orchestrator loop (reject → fix → approve, repair fallback, failing agents), Gemini client (mocked SDK, schema, retry), API route (stream, cache, validation, rate limit), components (form, agents, results, keyboard tabs, checklist) |
+| **Testing** | **84 Vitest tests** across 10 suites: rule checks, repairs, orchestrator loop (reject → fix → approve, repair fallback, failing agents), Gemini client (mocked SDK, schema, retry), API route (stream, cache, validation, rate limit), components (form, agents, results, keyboard tabs, checklist) |
 | **Accessibility** | Semantic landmarks and skip link; every input labelled, errors linked with `aria-describedby` + `aria-invalid`; ARIA tabs with arrow-key navigation; live regions for agent progress; visible focus rings; WCAG AA contrast; `prefers-reduced-motion` respected; print stylesheet |
 | **Problem statement alignment** | Inputs are exactly type, date, budget and guests (+ optional hours/venue/notes); exactly three named agents with the specified roles; Devil's Advocate really sends work back (visible in the Review trail); output is schedule + budget split + checklist |
 
@@ -91,7 +93,7 @@ cd agent-trio-planner
 npm install
 cp .env.example .env.local   # add GEMINI_API_KEY (optional: Firebase web config)
 npm run dev                  # http://localhost:3000
-npm test                     # 79 tests
+npm test                     # 84 tests
 npm run lint && npm run typecheck
 ```
 
@@ -123,7 +125,7 @@ src/
     repair.ts              deterministic safety-net repairs
     types.ts               Zod schemas for input, plan and issues
   components/              PlannerForm, AgentStage, Results
-tests/                     79 Vitest tests
+tests/                     84 Vitest tests
 PROMPTS.md                 key prompts used to build the project and the agents
 ```
 
